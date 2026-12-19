@@ -1,0 +1,8 @@
+# Neelkantha Stabilizers: every page may be crawled. AI search and assistant crawlers are welcome.
+# Optional AI-use policy (Content-Signal is a draft standard; add it only once the owner has decided):
+# Content-Signal: search=yes, ai-input=yes, ai-train=no
+User-agent: *
+Allow: /
+Disallow: /_build/
+
+Sitemap: https://neelkanthastabilizers.in/sitemap.xml

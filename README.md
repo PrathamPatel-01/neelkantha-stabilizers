@@ -1,29 +1,67 @@
-# Neelkantha Stabilizers - Premium Power Solutions Website
+# Neelkantha Stabilizers – website
 
-A high-performance, responsive landing page built for **Neelkantha Stabilizers**, an Ahmedabad-based manufacturer of industrial and residential voltage stabilizers. 
+Multi-page static website for **neelkanthastabilizers.in**. Every product, category, service, industry, guide
+and location has its own pre-rendered page with its own title, H1, meta description, canonical URL,
+Open Graph tags and JSON-LD. The SEO audit of 2026-12-19 is implemented: see `SEO-IMPLEMENTATION.md`
+for the item-by-item status and `OFFSITE-SEO-PLAYBOOK.md` for the steps outside the code.
 
-## 🚀 Features
+## Edit content
 
-* **Dynamic Product Details:** Uses Vanilla JavaScript to swap views between the product gallery and dedicated technical specification pages without reloading.
-* **Modern Industrial UI:** A sophisticated Navy and Gold theme utilizing the *Playfair Display* and *Inter* font families.
-* **Fully Responsive:** Optimized for desktops, tablets, and mobile devices using CSS Grid and Flexbox.
-* **Interactive Elements:**
-    * Scroll-linked navigation active states.
-    * Intersection Observer API for "reveal on scroll" animations.
-    * Floating WhatsApp integration for instant lead generation.
-    * Filterable product gallery (Air Cooled, Oil Cooled, 3-Phase).
-* **SEO Optimized:** Includes meta tags, canonical URLs, and structured data (JSON-LD) for local business visibility.
+All text lives in `_build/data.mjs`:
 
-## 🛠️ Tech Stack
+| Export | What |
+|---|---|
+| `SITE` | Name, address, phones, founder, founding year, Google Maps links, profile URLs (`profiles` → schema `sameAs`) |
+| `PRODUCTS` | 10 product pages (specs, features, models, FAQs, extra `sections`) |
+| `CATEGORIES` | Oil cooled, air cooled and three phase category pages |
+| `GUIDES` | Buying guides (answer block, sections, comparison table, FAQs); `calculator: true` adds the KVA calculator |
+| `SERVICES`, `INDUSTRIES`, `INDUSTRY_CARDS`, `AHMEDABAD_AREAS`, `FAQ` | Service, industry, location and FAQ content |
+| `TESTIMONIALS`, `CASE_STUDIES` | Empty on purpose. Add only real, permitted entries; they then appear on the site automatically. |
 
-* **Frontend:** HTML5, CSS3 (Custom Variables/Properties)
-* **Logic:** Vanilla JavaScript (ES6+)
-* **Icons:** FontAwesome 6.5.1
-* **Fonts:** Google Fonts API
+Then rebuild and check:
 
-## 📂 Project Structure
+```bash
+node _build/build.mjs   # Node 18+; writes every page, sitemap.xml, robots.txt, llms.txt, _headers, _redirects, 404.html, CONTENT-CHECKLIST.md
+node _build/check.mjs   # must report 0 errors: links, images, titles, H1, canonicals, sitemap, JSON-LD, removed claims
+```
 
-* `index.html` - Main structure and SEO metadata.
-* `styles.css` - Custom styling, animations, and responsive breakpoints.
-* `script.js` - UI logic, product filtering, and view switching.
-* `/images` - Product assets and company branding.
+`CONTENT-CHECKLIST.md` is regenerated on every build. It lists what the owner confirmed and the values
+that still need proof before they go on the site. Never publish a number or claim that is not confirmed.
+
+New product photos: drop them in `_build/source-images/`, add a line to the `MAP` in `_build/images.py`, then
+run `python _build/images.py` (needs Pillow). It writes hyphenated WebP files in three sizes to `assets/img/`.
+
+## Preview locally
+
+```bash
+python -m http.server 8765    # from this folder, then open http://127.0.0.1:8765/
+```
+
+Links are root-relative (`/servo-voltage-stabilizer/`), so serve the folder at the site root rather than
+opening the HTML files directly. `_headers` and `_redirects` only work on Netlify.
+
+## Structure
+
+| Path | What |
+|---|---|
+| `index.html`, `*/index.html` | Generated pages (do not edit by hand) |
+| `assets/css/site.css` | All styles (design tokens at the top) |
+| `assets/js/site.js` | Menu, product filter, gallery, quote form, KVA calculator, analytics events |
+| `assets/img/` | Optimised WebP images, OG image, logo |
+| `assets/fonts/` | Inter variable font (SIL Open Font License), self-hosted |
+| `_headers`, `_redirects` | Netlify caching, security headers, old-URL redirects (generated) |
+| `robots.txt`, `sitemap.xml`, `llms.txt` | Generated crawler files |
+| `_build/` | Generator, content, checks, image script, original photos (blocked from the public site by `_redirects`) |
+
+## Quote form
+
+The form validates the name and phone, then opens WhatsApp (+91 93160 42665) with every detail filled in
+(name, phone, email, city, KVA, phase, input voltage range, application, product, message) and sends the
+visitor to `/thank-you/`. That page offers WhatsApp, email and call buttons with the same details in case the
+pop-up was blocked. Events pushed to `dataLayer`: `generate_lead`, `call_click`, `whatsapp_click`,
+`email_click`, `kva_calculator_use`. Set up matching triggers in GTM (container GTM-PWV8RXHC); see the playbook.
+
+## Deploy
+
+Netlify, publish directory = this folder's root, no build command (the generated files are committed).
+After deploying, follow `OFFSITE-SEO-PLAYBOOK.md` §1–2: Search Console, sitemap, uptime monitor.
