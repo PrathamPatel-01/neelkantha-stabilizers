@@ -25,6 +25,12 @@ export const SITE = {
   maps: 'https://www.google.com/maps/place/Neelkantha+Stabilizers/@23.0171135,72.6776257,17z/data=!4m6!3m5!1s0x395e874c791370c9:0x343584d2963cfd75!8m2!3d23.0171135!4d72.6776257',
   hours: 'Mon–Sat, 9 AM – 7 PM',
   founded: '2023',
+  // Confirmed by the owner on 2026-12-19. Use these exact values on GBP, IndiaMART, JustDial, TradeIndia, Instagram and LinkedIn.
+  founder: { name: 'Chintan Patel', role: 'Founder and proprietor' },
+  // Google Business Profile listing (CID from the Maps link). Reviews are read there; no rating is copied onto the site.
+  mapsCid: 'https://www.google.com/maps?cid=3762059103736495477',
+  // Add the URL of every profile that exists and uses the same name, address and phone (IndiaMART, JustDial, LinkedIn company page, ...).
+  profiles: [],
   gst: '24ECWPP9663N1ZA',
   unitsInstalled: '500+',
   instagram: 'https://www.instagram.com/neelkanthastabilizers1998',
@@ -41,7 +47,7 @@ export const FAQ = {
   custom: ['Do you manufacture custom stabilizers?', 'Yes. We build to your KVA, input voltage range, output voltage and cooling needs. Typical design time is 3–5 business days.'],
   delivery: ['Do you deliver outside Gujarat?', 'Yes. We dispatch across India by road, rail and air.'],
   warranty: ['What is the warranty?', 'The warranty period depends on the model and is written on your quotation and invoice. Our <a href="/warranty-policy/">Warranty Policy</a> explains what is covered and how to raise a claim.'],
-  amc: ['Do you offer installation and AMC?', 'Yes. Installation is done by our trained technicians, with same-day installation available in Ahmedabad. Annual Maintenance Contracts start from ₹2,000 per year and include 2 free service visits.'],
+  amc: ['Do you offer installation and AMC?', 'Yes. Installation is done by our trained technicians, with same-day installation available in Ahmedabad. Annual Maintenance Contracts cover planned service visits; the price depends on the rating and location and is quoted in writing.'],
   home: ['Can I use a single-phase stabilizer for my home?', 'Yes. Our <a href="/servo-voltage-stabilizer/single-phase-5-20-kva/">5–20 KVA single-phase range</a> suits homes, clinics and small offices.'],
   quote: ['How can I get a quote?', 'Call +91 93160 42665, WhatsApp us or fill in the <a href="/contact/">quote form</a>. We reply within 2 business hours (Mon–Sat, 9 AM – 7 PM).'],
 };
@@ -212,7 +218,7 @@ export const PRODUCTS = [
       'No oil to top up or test: simple air-cooled maintenance',
       'Digital display for input, output and load',
       'Load-tested at our Odhav workshop before dispatch',
-      'AMC with 2 free service visits a year',
+      'Annual Maintenance Contract with planned service visits',
     ],
     uses: ['Small and mid-size factories', 'Hotels and hospitals', 'Commercial complexes', 'Cold rooms and HVAC plants'],
     industries: ['textile', 'pharma'],
@@ -307,7 +313,7 @@ export const PRODUCTS = [
       ['Which KVA do I need for a 40 HP motor load?', '40 HP is about 30 kW. Divided by a 0.8 power factor that is about 37 KVA, and with a margin for starting current most customers choose 50–60 KVA. If several motors start together, send us the list and we will size it.'],
       ['Can this run outdoors?', 'This model is for indoor or covered use. For open sites choose the <a href="/servo-voltage-stabilizer/outdoor-ip65-10-50-kva/">outdoor IP65 stabilizer</a>, or ask us for an outdoor enclosure.'],
       ['Do you provide installation in Ahmedabad?', 'Yes. Our technicians install and commission it, and same-day installation is available in Ahmedabad.'],
-      ['What does AMC cost?', 'AMC starts from ₹2,000 per year and includes 2 free service visits. See <a href="/services/amc-repair/">AMC and repair</a>.'],
+      ['What does AMC cost?', 'The AMC price depends on the stabilizer rating and how far the site is from Odhav. We quote it in writing before you sign. See <a href="/services/amc-repair/">AMC and repair</a>.'],
     ],
     related: ['oil-cooled-100-150-kva', 'air-cooled-60-80-kva', 'three-phase-100-kva'],
   },
@@ -317,7 +323,7 @@ export const PRODUCTS = [
     h1: 'Oil Cooled Servo Voltage Stabilizer 100–150 KVA',
     crumb: 'Oil Cooled 100–150 KVA',
     title: 'Oil Cooled Servo Stabilizer 100–150 KVA | Ahmedabad',
-    desc: 'Oil cooled servo voltage stabilizer, 100, 125 and 150 KVA, for continuous heavy-duty industrial loads. Built in Odhav, Ahmedabad. Delivery, installation, AMC.',
+    desc: 'Oil cooled servo voltage stabilizer, 100, 125 and 150 KVA, for continuous heavy-duty industrial loads. Built in Ahmedabad. Delivery, installation, AMC.',
     image: 'oil-cooled-servo-stabilizer-100-150-kva',
     alt: 'Neelkantha 100 to 150 KVA oil cooled three phase servo voltage stabilizer installed at a factory',
     gallery: [['oil-cooled-servo-stabilizer-125-kva', 'Neelkantha 125 KVA oil cooled servo voltage stabilizer with SERVO BYPASS selector']],
@@ -361,7 +367,7 @@ export const PRODUCTS = [
     h1: 'Heavy Duty Oil Cooled Servo Stabilizer 200–500 KVA',
     crumb: 'Oil Cooled 200–500 KVA',
     title: '200–500 KVA Oil Cooled Servo Stabilizer | Neelkantha',
-    desc: 'Heavy duty oil cooled servo stabilizer, 200 to 500 KVA, for large plants and infrastructure. Built in Odhav, Ahmedabad. Pan-India delivery, installation, AMC.',
+    desc: 'Heavy duty oil cooled servo stabilizer, 200 to 500 KVA, for large plants and infrastructure. Built in Ahmedabad. Pan-India delivery, installation, AMC.',
     badge: 'Heavy duty',
     image: 'oil-cooled-servo-stabilizer-200-500-kva',
     alt: 'Neelkantha heavy duty oil cooled servo voltage stabilizer, 200 to 500 KVA, with SERVO BYPASS switch',
@@ -406,7 +412,7 @@ export const PRODUCTS = [
     h1: 'Auto Transformer – Custom KVA',
     crumb: 'Auto Transformer',
     title: 'Auto Transformer Manufacturer in Ahmedabad | Neelkantha',
-    desc: 'Auto transformers built to your KVA and voltage ratio, single or three phase, in Odhav, Ahmedabad. Pan-India delivery, installation and service. Get a quote.',
+    desc: 'Auto transformers and variable dimmerstats built to your KVA and voltage ratio, single or three phase, in Odhav, Ahmedabad. Pan-India delivery.',
     image: 'auto-transformer',
     alt: 'Neelkantha variable auto transformer with rotary voltage selector, built in Ahmedabad',
     gallery: [],
@@ -438,6 +444,10 @@ export const PRODUCTS = [
       ['Auto transformer or isolation transformer?', 'An auto transformer only changes the voltage. An <a href="/transformers/isolation-transformer/">isolation transformer</a> also separates the load electrically from the supply, which sensitive medical and electronic equipment often needs.'],
       ['Can an auto transformer correct voltage fluctuation?', 'No. It changes the voltage by a fixed ratio. To hold a steady output when the supply moves, you need a <a href="/servo-voltage-stabilizer/">servo voltage stabilizer</a>.'],
       FAQ.custom,
+    ],
+    sections: [
+      ['Variable auto transformer (dimmerstat)', 'A variable auto transformer, also called a dimmerstat or variac, lets you set the output anywhere from zero up to about the supply voltage by turning a knob. It is used on test benches, in laboratories, for testing motors and heaters, and wherever an operator needs to adjust voltage by hand. We build single and three phase variable units, and fixed-ratio units when the voltage never changes.'],
+      ['Auto transformer for imported machines', 'Many imported machines are rated 380V, 400V or 440V. A fixed-ratio auto transformer matches them to the Indian 415V supply at lower cost and weight than an isolation transformer. If the machine maker asks for a separate, isolated supply, choose an <a href="/transformers/isolation-transformer/">isolation transformer</a> instead. Our <a href="/guides/auto-vs-isolation-transformer/">auto vs isolation transformer guide</a> explains the difference.'],
     ],
     related: ['isolation-transformer', 'air-cooled-indoor-10-50-kva', 'three-phase-100-kva'],
   },
@@ -495,6 +505,11 @@ export const PRODUCTS = [
       ['Can you build a transformer for an imported 208V or 220V machine?', 'Yes. Tell us the machine voltage, phase and KVA, and we will design the ratio and connection (for example delta to star).'],
       FAQ.custom,
     ],
+    sections: [
+      ['What does an isolation transformer do?', 'An isolation transformer passes power from its primary winding to a separate secondary winding through the magnetic core only, with no direct wire connection between them. That break stops noise, earth-leakage currents and many supply disturbances from reaching the load, and lets us create a fresh neutral at the equipment. It does not correct low or high voltage; for that, add a <a href="/servo-voltage-stabilizer/">servo stabilizer</a>.'],
+      ['Single phase isolation transformers', 'Single phase units protect clinic and lab equipment, medical imaging consoles, server racks and control panels on a 230V supply. They are usually 1:1, so the output is also 230V, and are built to the KVA of the equipment they feed.'],
+      ['Three phase isolation transformers', 'Three phase units feed CNC machines with imported controls, hospital imaging departments and industrial panels. They can be 1:1 or step down, for example 415V delta to 208V star for machines built for the American supply. The price depends on the KVA, ratio, cooling and enclosure; our <a href="/guides/servo-stabilizer-price/">price guide</a> explains what changes the cost.'],
+    ],
     related: ['auto-transformer', 'single-phase-5-20-kva', 'oil-cooled-200-500-kva'],
   },
 ];
@@ -505,7 +520,7 @@ export const SERVICES = [
     name: 'Custom Stabilizer Design',
     h1: 'Custom Servo Stabilizer Design and Manufacturing',
     title: 'Custom Servo Stabilizer Design in Ahmedabad | Neelkantha',
-    desc: 'Custom servo stabilizers built to your KVA, input range, output voltage and cooling. Design in 3–5 business days at our Odhav, Ahmedabad workshop. Get a quote.',
+    desc: 'Custom servo stabilizers built to your KVA, input range, output voltage and cooling. Design in 3–5 business days at our Odhav, Ahmedabad workshop.',
     card: 'We size the KVA, cooling and enclosure to your load and site. Typical design time: 3–5 business days.',
     lead: 'Standard ratings do not fit every site. When your supply swings further than usual, your machines need an unusual output voltage, or the unit must fit a tight room or stand outdoors, we design a stabilizer around your load instead of selling the nearest catalogue model.',
     who: ['Factories adding machines or a new line', 'Sites with very low or very high supply voltage', 'Imported machines needing 380V, 400V, 440V or 208V', 'Tight electrical rooms or outdoor locations', 'Consultants and contractors writing a specification'],
@@ -530,7 +545,7 @@ export const SERVICES = [
     name: 'Installation and Commissioning',
     h1: 'Servo Stabilizer Installation and Commissioning',
     title: 'Stabilizer Installation Service Ahmedabad | Neelkantha',
-    desc: 'Servo stabilizer installation and commissioning by trained technicians. Same-day installation available in Ahmedabad, with testing and handover. Book a visit.',
+    desc: 'Servo stabilizer installation and commissioning by trained technicians. Same-day installation available in Ahmedabad, with testing and handover.',
     card: 'Trained technicians install, test and hand over the unit. Same-day installation available in Ahmedabad.',
     lead: 'A stabilizer is only as good as its installation. Wrong cable sizes, a poor earth or a loose neutral can cause trips and damage the very equipment you want to protect. Our technicians install every unit to the same checklist and test it on your real load before they leave.',
     who: ['New stabilizer buyers in Ahmedabad and Gujarat', 'Factories moving or adding a stabilizer', 'Contractors who want a commissioned, tested unit', 'Homes and clinics replacing an old stabilizer'],
@@ -555,8 +570,8 @@ export const SERVICES = [
     name: 'AMC and Repair',
     h1: 'Stabilizer AMC and Repair Service in Ahmedabad',
     title: 'Stabilizer AMC and Repair in Ahmedabad | Neelkantha',
-    desc: 'Servo stabilizer AMC from ₹2,000 per year with 2 free service visits, plus repair and spares from our Odhav, Ahmedabad workshop. Call or WhatsApp us.',
-    card: 'AMC from ₹2,000 per year with 2 free service visits. Spares in stock and repair from our Odhav workshop.',
+    desc: 'Servo stabilizer AMC with planned service visits, plus repair and spares from our Odhav, Ahmedabad workshop. Same-day visits in Ahmedabad. Call us.',
+    card: 'Annual Maintenance Contracts with planned visits, plus repair and spares from our Odhav workshop.',
     lead: 'Carbon brushes wear, contacts loosen and oil ages. Regular servicing keeps a servo stabilizer correcting accurately and catches small faults before they stop your production. Our Annual Maintenance Contract covers planned visits, and our workshop handles repairs and spares.',
     who: ['Factories that cannot afford unplanned downtime', 'Hospitals, clinics and buildings with critical loads', 'Owners of older stabilizers that trip or hunt', 'Anyone who wants a planned service schedule'],
     steps: [
@@ -566,10 +581,10 @@ export const SERVICES = [
       ['Oil check', 'Oil level and condition are checked on oil-cooled units.'],
       ['Report', 'You get a short service report with readings and any recommended work.'],
     ],
-    included: ['2 free service visits a year', 'Inspection, cleaning and tightening', 'Voltage and mode testing', 'Oil check on oil-cooled units', 'Priority support for breakdowns'],
-    pricing: 'AMC starts from ₹2,000 per year with 2 free service visits. The final price depends on rating and location. Repairs are quoted after inspection.',
+    included: ['Planned service visits through the year', 'Inspection, cleaning and tightening', 'Voltage and mode testing', 'Oil check on oil-cooled units', 'Priority support for breakdowns'],
+    pricing: 'The AMC price depends on the rating, the number of visits and the site location, and is quoted in writing. Repairs are quoted after inspection.',
     faq: [
-      ['What does the AMC cost?', 'From ₹2,000 per year, including 2 free service visits. Larger ratings and sites outside Ahmedabad are quoted separately.'],
+      ['What does the AMC cost?', 'It depends on the rating, how many visits you want each year and where the site is. Send us the model and location and we will quote it in writing.'],
       ['Are spare parts included?', 'Spares such as carbon brushes and relays are charged separately unless your AMC says otherwise. We keep common spares in stock.'],
       ['My stabilizer keeps tripping. Can you help?', 'Yes. Call or WhatsApp us with the model and what the display shows. Many trips come from overload, a loose neutral or a worn brush, which we can usually fix on the first visit.'],
     ],
@@ -583,7 +598,7 @@ export const INDUSTRIES = [
     name: 'CNC and machine shops',
     h1: 'Servo Voltage Stabilizer for CNC and VMC Machines',
     title: 'Servo Stabilizer for CNC Machines | Neelkantha',
-    desc: 'Servo voltage stabilizers for CNC, VMC and machine shops: steady 415V for controllers and drives. Sizing help, installation and AMC in Ahmedabad. Get a quote.',
+    desc: 'Servo voltage stabilizers for CNC, VMC and machine shops: steady 415V for controllers and drives. Sizing help, installation and AMC in Ahmedabad.',
     lead: 'A CNC controller, its servo drives and spindle drive all expect a steady supply. When the voltage dips during peak hours, drives trip with under-voltage alarms, programs stop mid-cycle and parts are scrapped. A rise at night stresses power supplies and shortens their life.',
     problem: ['Under-voltage alarms and drive trips during peak load', 'Spindle speed drop and poor surface finish', 'Burnt SMPS and controller cards after night-time over-voltage', 'Scrapped parts when a program stops mid-cycle'],
     fit: 'Most single CNC or VMC machines are protected by a three-phase <a href="/servo-voltage-stabilizer/air-cooled-indoor-10-50-kva/">indoor air cooled stabilizer from 10 to 50 KVA</a>. A shop with several machines on one board usually needs a <a href="/servo-voltage-stabilizer/oil-cooled-60-75-kva/">60–75 KVA oil cooled unit</a> or larger. Imported machines rated for 380V, 400V or 208V may also need an <a href="/transformers/isolation-transformer/">isolation transformer</a>.',
@@ -646,6 +661,40 @@ export const INDUSTRIES = [
       FAQ.amc,
     ],
   },
+  {
+    slug: 'hospitals', icon: 'activity',
+    name: 'Hospitals and diagnostic centres',
+    h1: 'Servo Stabilizers and Isolation Transformers for Hospitals',
+    title: 'Voltage Stabilizer for Hospitals & Diagnostic Centres',
+    desc: 'Servo stabilizers and isolation transformers for hospitals, OTs, ICUs, imaging and labs. Built in Odhav, Ahmedabad, with same-day installation in the city.',
+    lead: 'Imaging systems, operation theatre equipment, ICU monitors, lab analysers and hospital HVAC all fault or reset when the supply sags or surges. A servo stabilizer holds the voltage steady, and an isolation transformer gives sensitive equipment a clean, separate supply that many equipment makers ask for.',
+    problem: ['X-ray, CT and ultrasound units showing voltage errors or refusing to start', 'Lab analysers resetting mid-run and losing samples', 'UPS units switching to battery every time the voltage drops', 'HVAC, chillers and lifts tripping during peak hours'],
+    fit: 'A clinic or diagnostic room on a single-phase supply usually needs a <a href="/servo-voltage-stabilizer/single-phase-5-20-kva/">single phase 5–20 KVA stabilizer</a>. A hospital block or imaging department on three phase uses an <a href="/servo-voltage-stabilizer/air-cooled-60-80-kva/">air cooled 60–80 KVA</a> or <a href="/servo-voltage-stabilizer/oil-cooled-100-150-kva/">oil cooled 100–150 KVA</a> unit. Where the equipment maker asks for isolation, add an <a href="/transformers/isolation-transformer/">isolation transformer</a> between the stabilizer and the machine. A stabilizer does not give backup power; it works alongside your UPS and DG set, and keeps the UPS on mains when the voltage is low.',
+    example: 'An imaging room with a 30 KVA CT scanner, its chiller and air conditioning has about 40 KVA of connected load. With a 25% margin a 50 KVA three phase stabilizer is a typical choice, with a separate isolation transformer for the scanner if its installation manual asks for one. We confirm the rating from the equipment list.',
+    products: ['single-phase-5-20-kva', 'isolation-transformer', 'air-cooled-60-80-kva'],
+    faq: [
+      ['Does a stabilizer replace a UPS in a hospital?', 'No. A stabilizer corrects the voltage but cannot supply power during a cut. Use it before the UPS: the UPS then stays on mains during low voltage and its batteries last longer.'],
+      ['Do imaging machines need an isolation transformer?', 'Many CT, MRI and X-ray makers specify one in the installation manual. Send us the page that lists the supply requirements and we will build to it.'],
+      ['Can you install without stopping the hospital?', 'Yes. We plan the changeover with your maintenance team, usually at night or on a Sunday, and use the bypass switch to keep critical loads running.'],
+    ],
+  },
+  {
+    slug: 'lifts-elevators', icon: 'monitor',
+    name: 'Lifts and commercial buildings',
+    h1: 'Servo Stabilizer for Lifts, Elevators and Commercial Buildings',
+    title: 'Servo Stabilizer for Lifts & Elevators | Neelkantha',
+    desc: 'Three phase servo stabilizers for lifts, elevators, offices and commercial buildings in Ahmedabad. Stops drive trips on low voltage. Get a quote.',
+    lead: 'Lift controllers and their variable-frequency drives stop with an under-voltage fault when the supply dips, often with people inside the car. Offices, showrooms and apartment towers see the same dips knock out server rooms and air conditioning. A three phase servo stabilizer on the lift or common-services panel keeps the voltage inside the range the drive expects.',
+    problem: ['Lift stopping between floors with an under-voltage fault', 'Drive and controller cards failing after night-time over-voltage', 'Server rooms and access control resetting', 'Air conditioning compressors tripping during the afternoon peak'],
+    fit: 'One or two passenger lifts on a common panel are usually protected by an <a href="/servo-voltage-stabilizer/air-cooled-indoor-10-50-kva/">indoor air cooled stabilizer from 10 to 50 KVA</a>. A whole commercial building with lifts, lighting and air conditioning on one board needs a <a href="/servo-voltage-stabilizer/air-cooled-60-80-kva/">60–80 KVA</a> or <a href="/servo-voltage-stabilizer/three-phase-100-kva/">100 KVA</a> unit. If the lift room is on the terrace with no space indoors, the <a href="/servo-voltage-stabilizer/outdoor-ip65-10-50-kva/">outdoor IP65 model</a> can stand outside.',
+    example: 'Two lifts with 7.5 kW motors on one panel have about 15 kW of connected load. At a 0.8 power factor that is about 19 KVA, and with a margin for both lifts starting together a 25–30 KVA three phase stabilizer is a typical fit. Your lift company’s supply requirement decides the final rating; send it to us and we will confirm.',
+    products: ['air-cooled-indoor-10-50-kva', 'outdoor-ip65-10-50-kva', 'three-phase-100-kva'],
+    faq: [
+      ['Should the lift have its own stabilizer?', 'If the lift is the main problem, yes: a dedicated unit on the lift panel is the simplest fix. If the whole building suffers, one larger stabilizer on the main board protects everything.'],
+      ['Will a stabilizer stop the lift from stopping during a power cut?', 'No. A stabilizer only corrects voltage. Lifts need an automatic rescue device (ARD) or a DG set for power cuts.'],
+      FAQ.kva,
+    ],
+  },
 ];
 
 // Homepage industry cards (8). Industries without their own page link to the best product page.
@@ -656,16 +705,17 @@ export const INDUSTRY_CARDS = [
   { name: 'Pharma and clinics', icon: 'plus', href: '/industries/pharma/', text: 'Production lines, labs and diagnostic equipment.' },
   { name: 'Ceramic and tiles', icon: 'box', href: '/industries/ceramic/', text: 'Presses, kilns and ball mills in hot, dusty sheds.' },
   { name: 'Agro-processing and cold storage', icon: 'thermo', href: '/servo-voltage-stabilizer/oil-cooled-100-150-kva/', text: 'Compressors and conveyors that cannot stop.' },
-  { name: 'Commercial buildings and IT', icon: 'monitor', href: '/servo-voltage-stabilizer/air-cooled-indoor-10-50-kva/', text: 'Offices, showrooms, lifts and server rooms.' },
-  { name: 'Hospitals and labs', icon: 'activity', href: '/transformers/isolation-transformer/', text: 'Isolation transformers for sensitive equipment.' },
+  { name: 'Lifts and commercial buildings', icon: 'monitor', href: '/industries/lifts-elevators/', text: 'Lift drives, offices, showrooms and server rooms.' },
+  { name: 'Hospitals and diagnostic centres', icon: 'activity', href: '/industries/hospitals/', text: 'Imaging, OT, ICU and lab equipment on clean power.' },
 ];
 
-// Only publish real testimonials with the customer's permission (see CONTENT-CHECKLIST.md).
-export const TESTIMONIALS = [
-  { quote: 'The stabilizers we purchased have been extremely reliable during power fluctuations. The customer support team was also very helpful.', name: 'Ankit Sharma', role: 'Homeowner, Ahmedabad' },
-  { quote: 'Excellent experience with their services. The product is durable, and the installation process was seamless. Highly recommended!', name: 'Priya Verma', role: 'Clinic owner, Surat' },
-  { quote: 'Neelkantha provided affordable and efficient solutions for our industrial setup. Their team was professional and timely.', name: 'Rahul Mehta', role: 'Factory owner, Odhav · 50 KVA unit' },
-];
+// Testimonials were removed on 2026-12-19: none could be verified. Add one only with the customer's written
+// permission, their company name and the date, e.g. { quote, name, role, company, date, source: 'Google review URL' }.
+export const TESTIMONIALS = [];
+
+// Real installations only (no invented numbers). Each one renders as a case note on its industry page and the homepage.
+// { industry: 'cnc-machines', title, customer: 'Company or "A CNC job shop in Vatva"', problem, solution, result, product: 'slug', date: 'YYYY-MM' }
+export const CASE_STUDIES = [];
 
 export const AHMEDABAD_AREAS = [
   ['Odhav and GVMM', 'Our workshop is here, so service visits in Odhav and the GVMM estates are the quickest we offer.'],
@@ -674,4 +724,181 @@ export const AHMEDABAD_AREAS = [
   ['Changodar and Sanand', 'New factories and warehouses along the highway, often on long supply lines with low daytime voltage.'],
   ['Kathwada and Narol', 'Engineering, plastic and processing units where CNC machines and moulding lines need steady 415V.'],
   ['City offices, clinics and homes', 'Single phase 5–20 KVA stabilizers for homes, clinics, showrooms and offices across Ahmedabad.'],
+];
+
+// Category pages under /servo-voltage-stabilizer/<slug>/ (one per buyer search: oil cooled, air cooled, three phase).
+export const CATEGORIES = [
+  {
+    slug: 'oil-cooled',
+    name: 'Oil cooled servo stabilizers',
+    h1: 'Oil Cooled Servo Voltage Stabilizers, 60–500 KVA',
+    title: 'Oil Cooled Servo Stabilizer 60–500 KVA | Neelkantha',
+    desc: 'Three phase oil cooled servo voltage stabilizers, 60 to 500 KVA, for factories and heavy loads. Built in Odhav, Ahmedabad. Compare models and get a quote.',
+    answer: 'An oil cooled servo stabilizer has its windings immersed in transformer oil, which carries heat away better than air. That makes it the right choice for large loads, three-shift running and hot or dusty sheds. We build three phase oil cooled stabilizers from 60 to 500 KVA at our Odhav workshop in Ahmedabad.',
+    when: ['The load is above about 60 KVA, or will be soon', 'Machines run two or three shifts, or round the clock', 'The electrical room or shed is hot, dusty or full of lint', 'You want one stabilizer for a whole plant or building'],
+    products: ['oil-cooled-60-75-kva', 'oil-cooled-100-150-kva', 'oil-cooled-200-500-kva'],
+    guides: ['air-vs-oil-cooled-stabilizer', 'servo-stabilizer-kva-calculator', 'servo-stabilizer-price'],
+    faq: [
+      ['How often does the oil need changing?', 'Usually not for years. We check the oil level and condition at every service visit, test it once a year, and filter or replace it only if the test shows moisture or ageing.'],
+      ['Is an oil cooled stabilizer safe indoors?', 'Yes, in a ventilated electrical room on a level base. The tank is sealed, and we advise on clearance and drainage during the site check.'],
+    ],
+  },
+  {
+    slug: 'air-cooled',
+    name: 'Air cooled servo stabilizers',
+    h1: 'Air Cooled Servo Voltage Stabilizers, 5–80 KVA',
+    title: 'Air Cooled Servo Stabilizer 5–80 KVA | Neelkantha',
+    desc: 'Single and three phase air cooled servo stabilizers, 5 to 80 KVA, including an outdoor IP65 model. Built in Ahmedabad for homes, CNC shops and offices.',
+    answer: 'An air cooled servo stabilizer is cooled by air moving through its cabinet, so it is lighter, needs no oil and costs less at small ratings. It suits clean, ventilated indoor rooms and loads up to about 80 KVA. We build single phase models from 5 to 20 KVA and three phase models from 10 to 80 KVA, including an outdoor IP65 version.',
+    when: ['The load is under about 80 KVA', 'The room is clean and ventilated, such as an office, clinic or CNC shop', 'You want simple maintenance with no oil to check', 'The unit may need to move, so lighter weight helps'],
+    products: ['single-phase-5-20-kva', 'air-cooled-indoor-10-50-kva', 'outdoor-ip65-10-50-kva', 'air-cooled-60-80-kva'],
+    guides: ['air-vs-oil-cooled-stabilizer', 'servo-stabilizer-kva-calculator', 'servo-vs-static-stabilizer'],
+    faq: [
+      ['Can an air cooled stabilizer run all day?', 'Yes, within its rating and in a ventilated room. For three-shift running in a hot shed, an oil cooled unit has more thermal margin.'],
+      ['Can an air cooled stabilizer stand outdoors?', 'Only the IP65 model, which has a sealed enclosure and canopy. Indoor cabinets must stay under cover.'],
+    ],
+  },
+  {
+    slug: 'three-phase',
+    name: 'Three phase servo stabilizers',
+    h1: 'Three Phase Servo Voltage Stabilizers, 10–500 KVA',
+    title: 'Three Phase Servo Stabilizer 10–500 KVA | Neelkantha',
+    desc: 'Three phase servo voltage stabilizers from 10 to 500 KVA, air or oil cooled, giving steady 415V to factories and buildings. Made in Odhav, Ahmedabad.',
+    answer: 'A three phase servo stabilizer holds a steady 415V on all three phases for factories, CNC machines, hospitals and commercial buildings. Each phase is corrected so that one weak phase does not stall motors or trip drives. We build three phase models from 10 to 500 KVA, air cooled up to 80 KVA and oil cooled from 60 KVA.',
+    when: ['Your supply is three phase (four wires plus earth)', 'You run motors, CNC machines, compressors or lifts', 'One phase is often lower than the others', 'You need to protect a whole distribution board'],
+    products: ['air-cooled-indoor-10-50-kva', 'outdoor-ip65-10-50-kva', 'air-cooled-60-80-kva', 'three-phase-100-kva', 'oil-cooled-60-75-kva', 'oil-cooled-100-150-kva', 'oil-cooled-200-500-kva'],
+    guides: ['servo-stabilizer-kva-calculator', 'air-vs-oil-cooled-stabilizer', 'servo-stabilizer-price'],
+    faq: [
+      ['What if only one phase is low?', 'A three phase servo stabilizer measures each phase and corrects it, so an unbalanced supply is brought back to 415V on every phase.'],
+      ['Can I use three single phase stabilizers instead?', 'For three phase machines, no: a single three phase unit keeps the phases in step and is easier to protect and maintain.'],
+    ],
+  },
+];
+
+// Buying guides under /guides/<slug>/. `answer` is the 40–60 word block the audit asks for: it opens with the answer.
+export const GUIDES = [
+  {
+    slug: 'servo-stabilizer-kva-calculator',
+    name: 'Servo stabilizer KVA calculator',
+    h1: 'How to Calculate the KVA of a Servo Stabilizer',
+    title: 'Servo Stabilizer KVA Calculator and Sizing Guide',
+    desc: 'Work out the servo stabilizer KVA you need: add your load in kW, divide by the power factor and add 25% margin. Free calculator with worked examples.',
+    question: 'How do I calculate the KVA of servo stabilizer I need?',
+    answer: 'Add the running load of every machine in kW, divide by the power factor (0.8 for most factories) to get KVA, then add 20–25% for motor starting and future machines. Pick the next standard rating above the result. For example, 24 kW ÷ 0.8 = 30 KVA, plus 25% = 37.5 KVA, so choose 40 KVA.',
+    calculator: true,
+    sections: [
+      ['Step 1: list the load', 'Write down every machine the stabilizer will feed and its rating from the nameplate. Ratings appear in kW, HP, KVA or amps. Convert them all to kW: 1 HP = 0.746 kW. If the nameplate gives KVA, use it directly in step 2 instead of dividing.'],
+      ['Step 2: convert kW to KVA', 'Divide the total kW by the power factor. Motors, compressors and drives usually run at about 0.8, so 40 kW ÷ 0.8 = 50 KVA. Resistive loads such as heaters are close to 1.0.'],
+      ['Step 3: add a margin', 'Motors draw several times their running current for a moment when they start, and most factories add machines later. Add 20–25% to the KVA, then choose the next standard rating above it.'],
+      ['From amps to KVA', 'If you only know the current: single phase KVA = volts × amps ÷ 1000, so 230V × 40A = 9.2 KVA. Three phase KVA = 1.732 × volts × amps ÷ 1000, so 1.732 × 415V × 70A = about 50 KVA.'],
+    ],
+    table: { caption: 'Worked examples', head: ['Load', 'Calculation', 'Choose'], rows: [
+      ['Home: 2 ACs, fridge, pump, lights (about 6 kW)', '6 ÷ 0.8 = 7.5 KVA, +25% = 9.4 KVA', '10 KVA single phase'],
+      ['CNC shop: machines of 7.5 + 5.5 + 11 kW', '24 ÷ 0.8 = 30 KVA, +25% = 37.5 KVA', '40 KVA three phase'],
+      ['Factory: 40 HP of motors', '40 × 0.746 = 30 kW, ÷ 0.8 = 37 KVA, +25% = 47 KVA', '50 KVA three phase'],
+      ['Plant: 120 kW connected load', '120 ÷ 0.8 = 150 KVA, +25% = 188 KVA', '200 KVA oil cooled'],
+    ] },
+    faq: [
+      ['Should I size for connected load or actual running load?', 'Use the load that can run at the same time. If some machines never run together, leave them out, but keep the margin for starting current.'],
+      ['Is a bigger stabilizer always safer?', 'A modest margin is good; a unit far larger than the load costs more and adds no protection. Send us your load list and we will recommend a size, free.'],
+    ],
+    related: ['servo-stabilizer-price', 'air-vs-oil-cooled-stabilizer'],
+  },
+  {
+    slug: 'servo-vs-static-stabilizer',
+    name: 'Servo vs static stabilizer',
+    h1: 'Servo vs Static Voltage Stabilizer: Which Do You Need?',
+    title: 'Servo vs Static Voltage Stabilizer: Differences',
+    desc: 'Servo vs static stabilizer: how each corrects voltage, speed, accuracy, maintenance and cost, and which suits factories, CNC machines and homes.',
+    question: 'What is the difference between servo and static stabilizer?',
+    answer: 'A servo stabilizer uses a motor-driven brush on a variable transformer, so it corrects smoothly and accurately and is economical at high KVA. A static stabilizer switches with power electronics and no moving parts, so it corrects faster but usually costs more at large ratings. Most factories choose servo; very fast-changing loads may need static.',
+    sections: [
+      ['How a servo stabilizer works', 'A control card measures the output voltage many times a second. When it drifts, the card drives a small servo motor that moves a carbon brush along the winding of a variable transformer. That changes the voltage fed to a buck-boost transformer in series with the supply, adding or subtracting just enough to bring the output back to the set value.'],
+      ['How a static stabilizer works', 'A static stabilizer has no moving parts. Thyristors or IGBTs switch between transformer taps, or electronics regulate the voltage directly. Correction happens within a few cycles of the mains, but the electronics and their cooling cost more as the rating rises.'],
+    ],
+    table: { caption: 'Servo and static stabilizers compared', head: ['', 'Servo stabilizer', 'Static stabilizer'], rows: [
+      ['Correction method', 'Servo motor moves a brush on a variable transformer', 'Thyristors or IGBTs switch with no moving parts'],
+      ['Correction speed', 'Tens of volts per second, smooth and stepless', 'Within a few mains cycles'],
+      ['Output accuracy', 'Typically ±1%', 'Typically ±1–2%, depending on design'],
+      ['Overload capacity', 'High; handles motor starting well', 'Lower; electronics need careful sizing'],
+      ['Maintenance', 'Carbon brush and motor checked at service visits', 'Mainly cleaning and fan checks'],
+      ['Cost at high KVA', 'Lower', 'Higher'],
+      ['Best for', 'Factories, CNC machines, motors, hospitals, buildings', 'Loads with very fast voltage changes, small sensitive loads'],
+    ] },
+    faq: [
+      ['Does Neelkantha make static stabilizers?', 'No. We build servo stabilizers, auto transformers and isolation transformers. If your load needs a static stabilizer we will tell you honestly.'],
+      ['Is a servo stabilizer fast enough for CNC machines?', 'Yes, for the slow sags and surges that cause most CNC trips. For very fast spikes we add surge protection at the panel.'],
+    ],
+    related: ['servo-stabilizer-kva-calculator', 'air-vs-oil-cooled-stabilizer'],
+  },
+  {
+    slug: 'air-vs-oil-cooled-stabilizer',
+    name: 'Air vs oil cooled stabilizer',
+    h1: 'Air Cooled vs Oil Cooled Servo Stabilizer: Which Is Better?',
+    title: 'Air Cooled vs Oil Cooled Servo Stabilizer Compared',
+    desc: 'Air cooled or oil cooled servo stabilizer? Compare load size, site conditions, running hours, maintenance and cost to choose the right one for your plant.',
+    question: 'Air cooled or oil cooled servo stabilizer: which is better?',
+    answer: 'Choose air cooled for loads up to about 80 KVA in clean, ventilated indoor rooms with one or two shifts. Choose oil cooled for loads above about 60 KVA, three-shift running, or hot and dusty sheds, because oil carries heat away better. Between 60 and 80 KVA, the site conditions decide.',
+    sections: [
+      ['Why cooling matters', 'Every stabilizer loses a little energy as heat in its windings. If that heat is not removed, insulation ages and the unit fails early. Air cooled units rely on air flowing through the cabinet; oil cooled units sit their windings in transformer oil, which absorbs heat and moves it to the tank walls.'],
+      ['Our ranges', 'We build air cooled stabilizers from 5 to 80 KVA (single and three phase, including an outdoor IP65 model) and oil cooled stabilizers from 60 to 500 KVA. See <a href=\"/servo-voltage-stabilizer/air-cooled/\">air cooled models</a> and <a href=\"/servo-voltage-stabilizer/oil-cooled/\">oil cooled models</a>.'],
+    ],
+    table: { caption: 'Air cooled and oil cooled stabilizers compared', head: ['', 'Air cooled', 'Oil cooled'], rows: [
+      ['Our range', '5–80 KVA', '60–500 KVA'],
+      ['Best site', 'Clean, ventilated indoor rooms (IP65 model outdoors)', 'Hot sheds, dusty sites, outdoor yards with a shed'],
+      ['Running hours', 'One or two shifts', 'Two or three shifts, continuous duty'],
+      ['Weight', 'Lighter, easier to move', 'Heavier, needs a level base'],
+      ['Maintenance', 'Cleaning, brush and fan checks', 'Brush checks plus a yearly oil check'],
+      ['Cost at small ratings', 'Lower', 'Higher'],
+    ] },
+    faq: [[ 'Can I change from air cooled to oil cooled later?', 'Not by converting the unit; the design is different. If you expect to grow past about 60 KVA or move to three shifts, start with oil cooled.' ]],
+    related: ['servo-stabilizer-kva-calculator', 'servo-stabilizer-price'],
+  },
+  {
+    slug: 'auto-vs-isolation-transformer',
+    name: 'Auto vs isolation transformer',
+    h1: 'Auto Transformer vs Isolation Transformer: The Difference',
+    title: 'Auto Transformer vs Isolation Transformer Explained',
+    desc: 'Auto transformer vs isolation transformer: windings, isolation, size, cost and uses. Learn which one your machine, lab or hospital equipment needs.',
+    question: 'What is the difference between an auto transformer and an isolation transformer?',
+    answer: 'An auto transformer uses one tapped winding shared by input and output, so it is smaller and cheaper but gives no electrical isolation. An isolation transformer has separate primary and secondary windings linked only by the core, so it isolates the load from supply noise and earth faults. Use auto to match voltages; use isolation for sensitive equipment.',
+    sections: [
+      ['When to use an auto transformer', 'Use one to run a machine rated 380V, 400V or 440V on a 415V supply, for reduced-voltage motor starting, or as a variable dimmerstat on a test bench. See our <a href=\"/transformers/auto-transformer/\">auto transformers</a>.'],
+      ['When to use an isolation transformer', 'Use one when an equipment maker asks for an isolated supply (common for CT, MRI, X-ray and lab analysers), when you need a clean new neutral, or to feed a 208V machine from 415V with a delta to star connection. See our <a href=\"/transformers/isolation-transformer/\">isolation transformers</a>.'],
+      ['Neither corrects fluctuating voltage', 'Both transformers change voltage by a fixed ratio. If your supply rises and falls, you also need a <a href=\"/servo-voltage-stabilizer/\">servo stabilizer</a>; hospitals and labs often use a stabilizer and an isolation transformer together.'],
+    ],
+    table: { caption: 'Auto and isolation transformers compared', head: ['', 'Auto transformer', 'Isolation transformer'], rows: [
+      ['Windings', 'One tapped winding', 'Separate primary and secondary'],
+      ['Electrical isolation', 'No', 'Yes'],
+      ['Size and cost for the same KVA', 'Smaller, lighter, lower cost', 'Larger, heavier, higher cost'],
+      ['Noise and earth-fault blocking', 'No', 'Yes'],
+      ['Typical use', 'Voltage matching, motor starting, variable supply', 'Medical, lab, IT and CNC equipment needing clean power'],
+    ] },
+    faq: [[ 'Can an isolation transformer also step voltage down?', 'Yes. We build 1:1 units and custom ratios, such as a 125 KVA 415V to 208V three phase transformer.' ]],
+    related: ['servo-vs-static-stabilizer', 'servo-stabilizer-price'],
+  },
+  {
+    slug: 'servo-stabilizer-price',
+    name: 'Servo stabilizer price guide',
+    h1: 'Servo Stabilizer Price: What Decides the Cost per KVA',
+    title: 'Servo Stabilizer Price per KVA: What Affects It',
+    desc: 'What decides a three phase servo stabilizer price per KVA: rating, input range, accuracy, cooling, enclosure and installation. Get a written quote.',
+    question: 'What is the price of a three phase servo stabilizer per KVA?',
+    answer: 'There is no single price per KVA. The price depends mainly on the KVA rating, how wide an input voltage range it must correct, the output accuracy, air or oil cooling, the enclosure, the protections fitted, and installation and transport. Price per KVA usually falls as the rating rises. Send your load and supply readings for a written quote.',
+    sections: [
+      ['How to get an accurate quote', 'Send us your load list or the KVA you need, the lowest and highest supply voltage you see, single or three phase, indoor or outdoor, and the site location. We reply within 2 business hours (Mon–Sat, 9 AM – 7 PM) and send the quote in writing.'],
+      ['Why we do not publish a price list', 'Two stabilizers with the same KVA can differ a lot in price because one corrects 300–470V and the other only 360–440V, or one is oil cooled for three shifts. A price list would mislead you; a quote for your site will not.'],
+    ],
+    table: { caption: 'What changes the price', head: ['Factor', 'Effect on price'], rows: [
+      ['KVA rating', 'Higher rating costs more in total, but usually less per KVA'],
+      ['Input voltage range', 'A wider range needs a larger buck-boost transformer and costs more'],
+      ['Output accuracy', 'Tighter accuracy (±1%) needs finer control'],
+      ['Cooling', 'Oil cooled costs more than air cooled at the same rating'],
+      ['Enclosure', 'Outdoor IP65 and special cabinets cost more than indoor'],
+      ['Protections and features', 'Bypass switch, digital display and extra protections add cost'],
+      ['Installation and transport', 'Depends on distance, cable work and site access'],
+    ] },
+    faq: [[ 'Is a cheaper stabilizer with the same KVA just as good?', 'Not always. Check the input range, accuracy and cooling it is built for. Ask every supplier for these values in writing so you compare like with like.' ]],
+    related: ['servo-stabilizer-kva-calculator', 'air-vs-oil-cooled-stabilizer'],
+  },
 ];

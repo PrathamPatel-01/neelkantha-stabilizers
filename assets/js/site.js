@@ -126,7 +126,7 @@
     document.addEventListener('click', (e) => {
       if (toggle.getAttribute('aria-expanded') === 'true' && !e.target.closest('.site-header')) setOpen(false);
     });
-    window.matchMedia('(min-width: 961px)').addEventListener('change', (m) => { if (m.matches) setOpen(false); });
+    window.matchMedia('(min-width: 1181px)').addEventListener('change', (m) => { if (m.matches) setOpen(false); });
   }
 
   // ---- Product filter (homepage) ----
@@ -204,6 +204,9 @@
     if (d.email) lines.push(`Email: ${d.email}`);
     if (d.city) lines.push(`City: ${d.city}`);
     if (d.kva) lines.push(`KVA / load: ${d.kva}`);
+    if (d.phase) lines.push(`Phase: ${d.phase}`);
+    if (d.range) lines.push(`Input voltage: ${d.range}`);
+    if (d.application) lines.push(`Application: ${d.application}`);
     if (d.interest) lines.push(`Interested in: ${d.interest}`);
     if (d.message) lines.push(`Message: ${d.message}`);
     lines.push(`Page: ${d.page}`);
@@ -235,7 +238,7 @@
       const d = collect();
       const text = buildText(d);
       try { sessionStorage.setItem(STORE_KEY, text); } catch { /* storage blocked: thank-you page falls back to a plain link */ }
-      track('generate_lead', { form: 'quote', product: d.interest || '(none)', page: d.page });
+      track('generate_lead', { form: 'quote', product: d.interest || '(none)', phase: d.phase || '(none)', application: d.application || '(none)', page: d.page });
       const w = window.open(waUrl(text), '_blank');
       if (w) w.opener = null;
       window.location.href = form.dataset.thanks + (w ? '' : '?blocked=1');
@@ -260,6 +263,100 @@
     } else if (lead) {
       lead.textContent = 'Thank you for contacting us. If you have not sent your details yet, use WhatsApp, email or call us below.';
     }
+  }
+
+  // ---- KVA calculator (guides/servo-stabilizer-kva-calculator) ----
+  const calc = document.querySelector('[data-calc]');
+  if (calc) {
+    calc.hidden = false;
+    const rows = calc.querySelector('[data-calc-rows]');
+    const out = calc.querySelector('[data-calc-out]');
+    const pf = calc.querySelector('#c-pf');
+    const margin = calc.querySelector('#c-margin');
+    const RATINGS = {
+      1: [5, 7.5, 10, 15, 20],
+      3: [10, 15, 20, 25, 30, 40, 50, 60, 70, 75, 80, 100, 125, 150, 200, 300, 400, 450, 500],
+    };
+    const pick = (phase, kva) => {
+      if (phase === 1) {
+        if (kva <= 20) return ['Single Phase Servo Stabilizer 5–20 KVA', '/servo-voltage-stabilizer/single-phase-5-20-kva/'];
+        return ['a three phase supply (single phase tops out at 20 KVA)', '/servo-voltage-stabilizer/three-phase/'];
+      }
+      if (kva <= 50) return ['Indoor Air Cooled Servo Stabilizer 10–50 KVA', '/servo-voltage-stabilizer/air-cooled-indoor-10-50-kva/'];
+      if (kva <= 80) return ['Air Cooled 60–80 KVA or Oil Cooled 60–75 KVA', '/servo-voltage-stabilizer/three-phase/'];
+      if (kva <= 150) return ['Oil Cooled Servo Stabilizer 100–150 KVA', '/servo-voltage-stabilizer/oil-cooled-100-150-kva/'];
+      return ['Oil Cooled Servo Stabilizer 200–500 KVA', '/servo-voltage-stabilizer/oil-cooled-200-500-kva/'];
+    };
+    let n = 0;
+    const addRow = (name = '', qty = 1, val = '', unit = 'kW') => {
+      n += 1;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td><label class="visually-hidden" for="cm-${n}">Machine ${n} name</label><input id="cm-${n}" type="text" value="${name}" placeholder="e.g. CNC lathe"></td>
+        <td><label class="visually-hidden" for="cq-${n}">Machine ${n} quantity</label><input id="cq-${n}" type="number" inputmode="numeric" min="1" step="1" value="${qty}" placeholder="Qty" data-q></td>
+        <td><label class="visually-hidden" for="cv-${n}">Machine ${n} rating</label><input id="cv-${n}" type="number" inputmode="decimal" min="0" step="any" value="${val}" placeholder="Rating" data-v></td>
+        <td><label class="visually-hidden" for="cu-${n}">Machine ${n} unit</label><select id="cu-${n}" data-u>${['kW', 'HP', 'KVA', 'Amps'].map((u) => `<option${u === unit ? ' selected' : ''}>${u}</option>`).join('')}</select></td>
+        <td><button type="button" class="calc-remove" aria-label="Remove machine ${n}">×</button></td>`;
+      rows.appendChild(tr);
+      return tr;
+    };
+    // Only redraw when the result changes: a blur fires `change`, and redrawing then would swallow the click on the button.
+    let lastHtml = '';
+    const show = (html) => { if (html !== lastHtml) { out.innerHTML = html; lastHtml = html; } };
+    const fmt = (x) => (Math.round(x * 10) / 10).toLocaleString('en-IN');
+    const compute = () => {
+      const phase = Number(calc.querySelector('input[name="cphase"]:checked').value);
+      const p = Math.min(1, Math.max(0.5, Number(pf.value) || 0.8));
+      const m = Math.max(0, Number(margin.value) || 0);
+      const volts = phase === 3 ? 415 : 230;
+      let kva = 0;
+      let count = 0;
+      rows.querySelectorAll('tr').forEach((tr) => {
+        const q = Math.max(0, Number(tr.querySelector('[data-q]').value) || 0);
+        const v = Math.max(0, Number(tr.querySelector('[data-v]').value) || 0);
+        if (!q || !v) return;
+        count += 1;
+        const u = tr.querySelector('[data-u]').value;
+        let k;
+        if (u === 'kW') k = v / p;
+        else if (u === 'HP') k = (v * 0.746) / p;
+        else if (u === 'KVA') k = v;
+        else k = ((phase === 3 ? Math.sqrt(3) : 1) * volts * v) / 1000;
+        kva += q * k;
+      });
+      if (!count) { show('<p class="muted">Enter at least one machine rating to see the result.</p>'); return; }
+      const need = kva * (1 + m / 100);
+      const rating = RATINGS[phase].find((r) => r >= need);
+      const [label, href] = pick(phase, need);
+      const summary = `Load ${fmt(kva)} KVA, with ${m}% margin ${fmt(need)} KVA`;
+      show(rating
+        ? `<p class="calc-big"><strong>${rating} KVA</strong> ${phase === 3 ? 'three' : 'single'} phase</p>
+           <p>${summary}. Suggested model: <a href="${href}">${label}</a>.</p>
+           <p class="btn-row"><a class="btn btn-primary btn-sm" href="#quote" data-calc-use="${rating} KVA">Use ${rating} KVA in my quote</a></p>
+           <p class="small muted">A guide only. Starting current, diversity and supply conditions change the final rating; our engineer confirms it free.</p>`
+        : `<p class="calc-big"><strong>${fmt(need)} KVA</strong></p><p>${summary}. That is above our standard ${phase === 3 ? '500 KVA' : 'single phase'} range: <a href="#quote">send us your load list</a> and we will tell you what we can build.</p>`);
+    };
+    addRow('', 1, '', 'kW');
+    calc.addEventListener('input', compute);
+    calc.addEventListener('change', compute);
+    calc.querySelector('[data-calc-add]').addEventListener('click', () => { addRow().querySelector('input').focus(); compute(); });
+    rows.addEventListener('click', (e) => {
+      const b = e.target.closest('.calc-remove');
+      if (!b) return;
+      if (rows.children.length > 1) b.closest('tr').remove(); else b.closest('tr').querySelectorAll('input[data-v]').forEach((i) => { i.value = ''; });
+      compute();
+      const first = rows.querySelector('input');
+      if (first) first.focus();
+    });
+    calc.addEventListener('click', (e) => {
+      const use = e.target.closest('[data-calc-use]');
+      if (!use || !form) return;
+      field('kva').value = use.dataset.calcUse;
+      const ph = field('phase');
+      if (ph) ph.value = calc.querySelector('input[name="cphase"]:checked').value === '3' ? 'Three phase (415V)' : 'Single phase (230V)';
+      track('kva_calculator_use', { kva: use.dataset.calcUse });
+      setTimeout(() => (field('name').value ? field('phone') : field('name')).focus({ preventScroll: true }), 350);
+    });
+    compute();
   }
 
   // ---- Analytics: calls, WhatsApp, email ----

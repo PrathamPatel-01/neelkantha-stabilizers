@@ -4,7 +4,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SITE, FAQ, PRODUCTS, SERVICES, INDUSTRIES, INDUSTRY_CARDS, TESTIMONIALS, AHMEDABAD_AREAS } from './data.mjs';
+import { SITE, FAQ, PRODUCTS, SERVICES, INDUSTRIES, INDUSTRY_CARDS, TESTIMONIALS, CASE_STUDIES, AHMEDABAD_AREAS, CATEGORIES, GUIDES } from './data.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST = JSON.parse(readFileSync(path.join(ROOT, '_build/image-manifest.json'), 'utf8'));
@@ -66,60 +66,69 @@ function img(slug, alt, { sizes = '(min-width: 1024px) 560px, 100vw', eager = fa
 }
 
 // ---------- schema ----------
-const BUSINESS_ID = `${SITE.origin}/#business`;
-const business = () => ({
+// One entity graph (WebSite + LocalBusiness) is printed on every page; products, services and guides point to it by @id.
+// No FAQPage (FAQ rich results were retired in 2026), no ratings or reviews (none verified), no prices (none published).
+const ORG_ID = `${SITE.origin}/#organization`;
+const SITE_ID = `${SITE.origin}/#website`;
+const LOGO = { w: 512, h: 512, path: '/assets/img/neelkantha-stabilizers-logo.jpg' };
+const OG_DEFAULT = { path: '/assets/img/og-servo-voltage-stabilizer.jpg', w: 1200, h: 630 };
+const orgGraph = () => ({
   '@context': 'https://schema.org',
-  '@type': 'LocalBusiness',
-  '@id': BUSINESS_ID,
-  name: SITE.name,
-  alternateName: SITE.altName,
-  description: 'Manufacturer of air cooled and oil cooled servo voltage stabilizers (5–500 KVA), auto transformers and isolation transformers in Odhav, Ahmedabad.',
-  url: SITE.origin + '/',
-  logo: abs('/assets/img/neelkantha-stabilizers-logo.jpg'),
-  image: abs('/assets/img/og-servo-voltage-stabilizer.jpg'),
-  telephone: SITE.phones[0].schema,
-  email: SITE.emails[0],
-  foundingDate: SITE.founded,
-  taxID: SITE.gst,
-  address: {
-    '@type': 'PostalAddress',
-    streetAddress: SITE.address.street,
-    addressLocality: SITE.address.city,
-    addressRegion: SITE.address.region,
-    postalCode: SITE.address.postcode,
-    addressCountry: 'IN',
-  },
-  geo: { '@type': 'GeoCoordinates', latitude: SITE.geo.lat, longitude: SITE.geo.lng },
-  hasMap: SITE.maps,
-  openingHoursSpecification: {
-    '@type': 'OpeningHoursSpecification',
-    dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-    opens: '09:00',
-    closes: '19:00',
-  },
-  areaServed: ['Gujarat', 'India'],
-  sameAs: [SITE.instagram],
+  '@graph': [
+    { '@type': 'WebSite', '@id': SITE_ID, url: SITE.origin + '/', name: SITE.name, alternateName: SITE.altName, inLanguage: 'en-IN', publisher: { '@id': ORG_ID } },
+    {
+      '@type': ['LocalBusiness', 'Organization'],
+      '@id': ORG_ID,
+      name: SITE.name,
+      alternateName: SITE.altName,
+      description: 'Manufacturer, supplier and service provider of air cooled and oil cooled servo voltage stabilizers (5–500 KVA), auto transformers and isolation transformers in Odhav, Ahmedabad, Gujarat.',
+      url: SITE.origin + '/',
+      logo: { '@type': 'ImageObject', url: abs(LOGO.path), width: LOGO.w, height: LOGO.h },
+      image: abs(OG_DEFAULT.path),
+      telephone: SITE.phones[0].schema,
+      email: SITE.emails[0],
+      foundingDate: SITE.founded,
+      founder: { '@type': 'Person', name: SITE.founder.name, jobTitle: SITE.founder.role },
+      taxID: SITE.gst,
+      contactPoint: SITE.phones.map((ph) => ({ '@type': 'ContactPoint', telephone: ph.schema, contactType: 'sales', areaServed: 'IN', availableLanguage: ['en', 'hi', 'gu'] })),
+      address: { '@type': 'PostalAddress', streetAddress: SITE.address.street, addressLocality: SITE.address.city, addressRegion: SITE.address.region, postalCode: SITE.address.postcode, addressCountry: 'IN' },
+      geo: { '@type': 'GeoCoordinates', latitude: SITE.geo.lat, longitude: SITE.geo.lng },
+      hasMap: SITE.mapsCid,
+      openingHoursSpecification: [{ '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], opens: '09:00', closes: '19:00' }],
+      areaServed: [
+        { '@type': 'City', name: 'Ahmedabad' },
+        { '@type': 'State', name: 'Gujarat' },
+        { '@type': 'Country', name: 'India' },
+      ],
+      knowsAbout: ['Servo voltage stabilizers', 'Oil cooled servo stabilizers', 'Air cooled servo stabilizers', 'Isolation transformers', 'Auto transformers', 'Stabilizer installation and AMC'],
+      sameAs: [SITE.instagram, SITE.mapsCid, ...SITE.profiles],
+    },
+  ],
 });
 const breadcrumbSchema = (trail) => ({
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: trail.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(p) })),
 });
-const faqSchema = (items) => ({
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: items.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
-});
-const productSchema = (p) => ({
-  '@context': 'https://schema.org',
+const productNode = (p) => ({
   '@type': 'Product',
+  '@id': abs(productUrl(p)) + '#product',
   name: p.name,
+  url: abs(productUrl(p)),
   description: plain(p.intro),
-  image: [p.image, ...p.gallery.map((g) => g[0])].map((s) => abs(`/assets/img/${MANIFEST[s].files.at(-1).file}`)),
+  image: [p.image, ...(p.gallery || []).map((g) => g[0])].map((s) => abs(`/assets/img/${MANIFEST[s].files.at(-1).file}`)),
   brand: { '@type': 'Brand', name: SITE.name },
-  manufacturer: { '@id': BUSINESS_ID },
+  manufacturer: { '@id': ORG_ID },
   category: p.group === 'servo' ? 'Servo Voltage Stabilizer' : 'Transformer',
-  additionalProperty: p.specs.map(([name, value]) => ({ '@type': 'PropertyValue', name, value })),
+  additionalProperty: p.specs.map(([name, value]) => ({ '@type': 'PropertyValue', name, value: plain(value) })),
+});
+const productSchema = (p) => ({ '@context': 'https://schema.org', ...productNode(p) });
+const itemListSchema = (list, name, id) => ({
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  ...(id ? { '@id': id } : {}),
+  name,
+  itemListElement: list.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(productUrl(p)), name: p.name })),
 });
 const serviceSchema = (s) => ({
   '@context': 'https://schema.org',
@@ -127,10 +136,25 @@ const serviceSchema = (s) => ({
   name: s.h1,
   serviceType: s.name,
   description: plain(s.lead),
-  provider: { '@id': BUSINESS_ID },
-  areaServed: ['Ahmedabad', 'Gujarat', 'India'],
+  provider: { '@id': ORG_ID },
+  areaServed: [{ '@type': 'City', name: 'Ahmedabad' }, { '@type': 'State', name: 'Gujarat' }, { '@type': 'Country', name: 'India' }],
   url: abs(`/services/${s.slug}/`),
 });
+const articleSchema = (g, url) => ({
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: g.h1,
+  description: g.desc,
+  url: abs(url),
+  mainEntityOfPage: abs(url),
+  image: abs(OG_DEFAULT.path),
+  inLanguage: 'en-IN',
+  datePublished: GUIDES_PUBLISHED,
+  dateModified: BUILD_DATE,
+  author: { '@id': ORG_ID },
+  publisher: { '@id': ORG_ID },
+});
+const GUIDES_PUBLISHED = '2026-12-19';
 
 // ---------- shared components ----------
 const NAV = [
@@ -138,6 +162,7 @@ const NAV = [
   ['Transformers', '/transformers/'],
   ['Services', '/services/'],
   ['Industries', '/industries/'],
+  ['Guides', '/guides/'],
   ['About', '/about/'],
   ['Contact', '/contact/'],
 ];
@@ -176,7 +201,6 @@ function breadcrumbs(trail) {
 }
 
 function footer() {
-  const top5 = ['oil-cooled-100-150-kva', 'air-cooled-indoor-10-50-kva', 'three-phase-100-kva', 'oil-cooled-200-500-kva', 'single-phase-5-20-kva'].map(productBy);
   const li = (href, label) => `<li><a href="${href}">${label}</a></li>`;
   return `<footer class="site-footer">
   <div class="container footer-grid">
@@ -193,7 +217,9 @@ function footer() {
     </div>
     <div>
       <h2 class="footer-h">Products</h2>
-      <ul>${li('/servo-voltage-stabilizer/', 'All servo stabilizers')}${top5.map((p) => li(productUrl(p), p.name)).join('')}${li('/transformers/', 'Transformers')}</ul>
+      <ul>${li('/servo-voltage-stabilizer/', 'All servo stabilizers')}${CATEGORIES.map((c) => li(`/servo-voltage-stabilizer/${c.slug}/`, c.name)).join('')}${li('/servo-voltage-stabilizer/single-phase-5-20-kva/', 'Single phase stabilizers')}${li('/transformers/isolation-transformer/', 'Isolation transformers')}${li('/transformers/auto-transformer/', 'Auto transformers')}</ul>
+      <h2 class="footer-h">Buying guides</h2>
+      <ul>${GUIDES.map((g) => li(`/guides/${g.slug}/`, g.name)).join('')}</ul>
     </div>
     <div>
       <h2 class="footer-h">Services</h2>
@@ -203,7 +229,7 @@ function footer() {
     </div>
     <div>
       <h2 class="footer-h">Company</h2>
-      <ul>${li('/about/', 'About us')}${li('/faq/', 'FAQs')}${li('/contact/', 'Contact')}${li('/locations/ahmedabad/', 'Stabilizers in Ahmedabad')}${li('/privacy-policy/', 'Privacy policy')}${li('/terms/', 'Terms and conditions')}${li('/warranty-policy/', 'Warranty policy')}</ul>
+      <ul>${li('/about/', 'About us')}${li('/faq/', 'FAQs')}${li('/contact/', 'Contact')}${li('/locations/ahmedabad/', 'Stabilizers in Ahmedabad')}${li(SITE.mapsCid, 'Google reviews')}${li('/privacy-policy/', 'Privacy policy')}${li('/terms/', 'Terms and conditions')}${li('/warranty-policy/', 'Warranty policy')}</ul>
       <a class="footer-social" href="${SITE.instagram}" rel="noopener" target="_blank">${icon('instagram')}<span>Instagram</span></a>
     </div>
   </div>
@@ -227,6 +253,8 @@ const INTEREST_OPTIONS = [
   'AMC or repair',
   'Not sure, help me choose',
 ];
+
+const APPLICATIONS = ['CNC / VMC machines', 'Textile and processing', 'Plastic and moulding', 'Pharma or lab', 'Hospital or clinic', 'Ceramic and tiles', 'Lift or commercial building', 'Home or shop', 'Other'];
 
 function quoteForm({ interest = '', heading = 'Get a servo stabilizer quote', intro = '' } = {}) {
   const opts = INTEREST_OPTIONS.map((o) => `<option${o === interest ? ' selected' : ''}>${esc(o)}</option>`).join('');
@@ -272,12 +300,27 @@ function quoteForm({ interest = '', heading = 'Get a servo stabilizer quote', in
         <div class="field">
           <label for="q-kva">KVA or connected load</label>
           <input id="q-kva" name="kva" type="text" aria-describedby="q-kva-hint">
-          <p class="field-hint" id="q-kva-hint">e.g. 75 KVA, or 40 kW of machines</p>
+          <p class="field-hint" id="q-kva-hint">e.g. 75 KVA, or 40 kW of machines. <a href="/guides/servo-stabilizer-kva-calculator/">Work it out</a></p>
         </div>
         <div class="field">
-          <label for="q-interest">Product or service</label>
-          <select id="q-interest" name="interest"><option value="">Select one</option>${opts}</select>
+          <label for="q-phase">Supply phase</label>
+          <select id="q-phase" name="phase"><option value="">Select one</option><option>Three phase (415V)</option><option>Single phase (230V)</option><option>Not sure</option></select>
         </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="q-range">Input voltage you see</label>
+          <input id="q-range" name="range" type="text" aria-describedby="q-range-hint">
+          <p class="field-hint" id="q-range-hint">Lowest and highest, e.g. 330–440 V</p>
+        </div>
+        <div class="field">
+          <label for="q-app">Application</label>
+          <select id="q-app" name="application"><option value="">Select one</option>${APPLICATIONS.map((o) => `<option>${esc(o)}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="q-interest">Product or service</label>
+        <select id="q-interest" name="interest"><option value="">Select one</option>${opts}</select>
       </div>
       <div class="field">
         <label for="q-msg">Message</label>
@@ -317,6 +360,49 @@ function productCard(p, { heading = 'h3', sizes = '(min-width: 1100px) 360px, (m
 
 const productGrid = (list, opts) => `<div class="grid grid-3 product-grid">${list.map((p) => productCard(p, opts)).join('')}</div>`;
 
+const GST_SEARCH = 'https://services.gst.gov.in/services/searchtp';
+
+// Trust block: each item is something a buyer can check themselves (audit: every trust claim needs a visible source).
+function verifyBlock({ id = 'verify', eyebrow = '', heading, intro = '', muted = false } = {}) {
+  const items = [
+    ['shield', 'Registered business', `GSTIN <strong>${SITE.gst}</strong>. Look it up on the <a href="${GST_SEARCH}" target="_blank" rel="noopener">GST portal</a> to see our legal name and registered address.`],
+    ['pin', 'A workshop you can visit', `${SITE.address.line1}, ${SITE.address.line2}, ${SITE.address.city} ${SITE.address.postcode}. Call first and visit us. <a href="${SITE.maps}" target="_blank" rel="noopener">Directions</a>.`],
+    ['chat', 'Reviews on Google', `Read what customers say on our <a href="${SITE.mapsCid}" target="_blank" rel="noopener">Google Business Profile</a>.`],
+    ['award', `${SITE.unitsInstalled} units installed`, `Built in Odhav and installed since ${SITE.founded}, for factories, workshops, clinics and homes.`],
+    ['gauge', 'Tested before dispatch', 'Every unit is load-tested at our Odhav workshop before it ships.'],
+    ['instagram', 'Recent builds', `See recent stabilizers and installations on <a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram</a>.`],
+  ];
+  return `<section class="section${muted ? ' section-muted' : ''}" aria-labelledby="${id}-h">
+  <div class="container">
+    <div class="section-head center">
+      ${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ''}
+      <h2 id="${id}-h">${heading}</h2>
+      ${intro ? `<p>${intro}</p>` : ''}
+    </div>
+    <ul class="grid grid-3 verify-grid">${items.map(([ic, t, d]) => `<li class="feature">${icon(ic, 'i feature-icon')}<h3>${t}</h3><p>${d}</p></li>`).join('')}</ul>
+  </div>
+</section>`;
+}
+
+// Real installations only; renders nothing until CASE_STUDIES has entries.
+function caseStudies(list, heading = 'Recent installations') {
+  if (!list.length) return '';
+  return `<section class="section" aria-labelledby="cs-h">
+  <div class="container">
+    <h2 id="cs-h">${heading}</h2>
+    <div class="grid grid-3">${list.map((c) => `<article class="card card-pad case-card"><p class="card-kicker">${esc(c.customer)}${c.date ? ` · ${esc(c.date)}` : ''}</p><h3>${esc(c.title)}</h3><dl class="facts"><div><dt>Problem</dt><dd>${c.problem}</dd></div><div><dt>Solution</dt><dd>${c.solution}</dd></div><div><dt>Result</dt><dd>${c.result}</dd></div></dl>${c.product ? `<a class="link-arrow" href="${productUrl(productBy(c.product))}">${esc(productBy(c.product).name)} ${icon('arrow')}</a>` : ''}</article>`).join('')}</div>
+  </div>
+</section>`;
+}
+
+function guideCards(list) {
+  return `<div class="grid grid-3">${list.map((g) => `<article class="card card-pad guide-card">${icon(g.calculator ? 'gauge' : 'layers', 'i feature-icon')}<h3><a class="stretched" href="/guides/${g.slug}/">${esc(g.h1)}</a></h3><p>${esc(g.question)}</p><span class="card-more" aria-hidden="true">Read the answer ${icon('arrow')}</span></article>`).join('')}</div>`;
+}
+
+function answerBlock(question, answer, id) {
+  return `<div class="answer-block"${id ? ` id="${id}"` : ''}><h2>${esc(question)}</h2><p>${answer}</p></div>`;
+}
+
 function ctaBand(title = 'Not sure which stabilizer you need?', text = 'Send us your load list or a photo of the machine nameplate. We will recommend the KVA and cooling type, free.') {
   return `<section class="cta-band">
   <div class="container cta-inner">
@@ -348,8 +434,8 @@ function addPage(p) { pages.push(p); }
 
 function layout(p) {
   const canonical = abs(p.path);
-  const og = p.ogImage || abs('/assets/img/og-servo-voltage-stabilizer.jpg');
-  const schema = [...(p.schema || [])];
+  const og = p.ogImage || { url: abs(OG_DEFAULT.path), w: OG_DEFAULT.w, h: OG_DEFAULT.h };
+  const schema = p.noindex ? [] : [orgGraph(), ...(p.schema || [])];
   if (p.trail && p.trail.length > 1) schema.push(breadcrumbSchema(p.trail));
   const ld = schema.map((s) => `<script type="application/ld+json">${JSON.stringify(s).replace(/</g, '\\u003c')}</script>`).join('\n');
   const preload = p.preload ? `<link rel="preload" as="image" href="${p.preload.href}" imagesrcset="${p.preload.srcset}" imagesizes="${p.preload.sizes}" fetchpriority="high">` : '';
@@ -368,18 +454,18 @@ ${p.path === '/' ? `<meta name="google-site-verification" content="${SITE.google
 <meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(p.desc)}">
 <meta property="og:url" content="${canonical}">
-<meta property="og:image" content="${og}">
+<meta property="og:image" content="${og.url}">
+<meta property="og:image:width" content="${og.w}">
+<meta property="og:image:height" content="${og.h}">
 <meta property="og:image:alt" content="${esc(p.ogAlt || 'Neelkantha oil cooled servo voltage stabilizer')}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(p.title)}">
 <meta name="twitter:description" content="${esc(p.desc)}">
-<meta name="twitter:image" content="${og}">
+<meta name="twitter:image" content="${og.url}">
 <meta name="theme-color" content="#0e0e0e">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="preload" href="/assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 ${preload}
 <link rel="stylesheet" href="/assets/css/site.css?v=${ASSET_V}">
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${SITE.gtm}');</script>
@@ -421,7 +507,7 @@ const transformers = PRODUCTS.filter((p) => p.group === 'transformer');
     ['gauge', 'Precision servo correction', 'Servo-controlled correction with microprocessor-based control and a digital display for input, output and load.'],
     ['award', 'Tested before dispatch', 'Every stabilizer is load-tested at our Odhav workshop before it ships.'],
     ['layers', 'Custom-built to your load', 'Tell us your connected load, input voltage range and location; we size the KVA and cooling type for you in 3–5 working days.'],
-    ['tool', 'Local service', 'Same-day installation available in Ahmedabad, AMC from ₹2,000 a year with 2 free service visits, and spares in stock.'],
+    ['tool', 'Local service', 'Same-day installation available in Ahmedabad, Annual Maintenance Contracts with planned visits, and spares in stock.'],
   ];
   const filters = [['all', 'All'], ['air', 'Air cooled'], ['oil', 'Oil cooled'], ['three', 'Three phase'], ['transformer', 'Transformers']];
   const body = `
@@ -546,22 +632,23 @@ const transformers = PRODUCTS.filter((p) => p.group === 'transformer');
       <p class="eyebrow">About us</p>
       <h2 id="about-h">Servo Stabilizer Manufacturer and Service Provider in Ahmedabad</h2>
       <p>${SITE.name} is an Ahmedabad-based manufacturer of servo voltage stabilizers, auto transformers and isolation transformers. Since ${SITE.founded} we have built air-cooled and oil-cooled stabilizers for factories, CNC and machine shops, agro-processing units, clinics and homes across Gujarat and India.</p>
-      <p>Voltage fluctuation shortens the life of motors, drives, PLCs, compressors and medical equipment. Our stabilizers hold output at 415V ±1% (three-phase models) so your machines run on steady power, with servo and bypass modes for safe maintenance.</p>
+      <p>Voltage fluctuation shortens the life of motors, drives, PLCs, compressors and medical equipment. Our stabilizers hold the output steady while the grid swings; for example, the <a href="/servo-voltage-stabilizer/oil-cooled-60-75-kva/">60–75 KVA oil cooled model</a> corrects a 300–470V input to 415V ±1%, with servo and bypass modes for safe maintenance.</p>
       <p>Every unit is assembled and tested at our Odhav workshop. Our team helps you choose the right KVA, installs the unit on site and supports it through AMC, spares and repair.</p>
       <a class="link-arrow" href="/about/">More about our company ${icon('arrow')}</a>
     </div>
   </div>
 </section>
 
-<section class="section section-muted" aria-labelledby="t-h">
+${verifyBlock({ id: 'verify', eyebrow: 'Proof', heading: 'Check Us Before You Buy', intro: 'Every claim on this site can be checked. Here is how to verify Neelkantha Stabilizers before you place an order.', muted: true })}
+${caseStudies(CASE_STUDIES)}
+<section class="section" aria-labelledby="g-h">
   <div class="container">
     <div class="section-head center">
-      <p class="eyebrow">Customers</p>
-      <h2 id="t-h">What Our Customers in Ahmedabad, Surat and Odhav Say</h2>
+      <p class="eyebrow">Buying guides</p>
+      <h2 id="g-h">Choose the Right Stabilizer</h2>
+      <p>Plain answers to the questions buyers ask us most, with worked examples.</p>
     </div>
-    <div class="grid grid-3">
-      ${TESTIMONIALS.map((t) => `<figure class="quote-card"><blockquote><p>“${esc(t.quote)}”</p></blockquote><figcaption><span class="avatar" aria-hidden="true">${esc(t.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join(''))}</span><span class="who"><strong>${esc(t.name)}</strong><span>${esc(t.role)}</span></span></figcaption></figure>`).join('')}
-    </div>
+    ${guideCards(GUIDES)}
   </div>
 </section>
 
@@ -572,7 +659,7 @@ ${quoteForm({ heading: 'Get a Servo Stabilizer Quote for Your Factory or Home' }
   addPage({
     path: '/', title: 'Servo Stabilizer Manufacturer in Ahmedabad | Neelkantha',
     desc: 'Manufacturer of air & oil cooled servo voltage stabilizers, 5–500 KVA, in Odhav, Ahmedabad. Custom builds, installation & AMC. Call for a quote.',
-    schema: [business(), { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, alternateName: SITE.altName, url: SITE.origin + '/' }, faqSchema(homeFaq)],
+    schema: [itemListSchema(PRODUCTS, `${SITE.name} product range`, `${SITE.origin}/#products`)],
     bodyClass: 'home', body, priority: '1.0',
   });
 }
@@ -582,7 +669,23 @@ ${quoteForm({ heading: 'Get a Servo Stabilizer Quote for Your Factory or Home' }
   const trail = [['Home', '/'], ['Servo Voltage Stabilizer', '/servo-voltage-stabilizer/']];
   const hubFaq = [FAQ.what, FAQ.airOil, FAQ.kva, FAQ.servoStatic, FAQ.delivery];
   const body = `${pageHero({ trail, eyebrow: '5 to 500 KVA · Made in Ahmedabad', h1: 'Servo Voltage Stabilizers: Air Cooled and Oil Cooled, 5–500 KVA', lead: 'A servo voltage stabilizer keeps your output voltage steady when the grid sags or surges, protecting motors, drives, PLCs, compressors and medical equipment. We build single-phase and three-phase models, air cooled and oil cooled, at our Odhav workshop in Ahmedabad.' })}
-<section class="section" aria-labelledby="choose-h">
+<section class="section section-tight" aria-labelledby="types-h">
+  <div class="container">
+    <h2 id="types-h" class="visually-hidden">Browse by type</h2>
+    <ul class="type-links">
+      ${CATEGORIES.map((c) => `<li><a href="/servo-voltage-stabilizer/${c.slug}/">${icon(c.slug === 'oil-cooled' ? 'droplet' : c.slug === 'air-cooled' ? 'thermo' : 'zap')}<span><strong>${c.name}</strong>${esc(c.h1.split(', ').pop())}</span></a></li>`).join('')}
+      <li><a href="/servo-voltage-stabilizer/single-phase-5-20-kva/">${icon('plus')}<span><strong>Single phase servo stabilizers</strong>5–20 KVA</span></a></li>
+    </ul>
+  </div>
+</section>
+<section class="section" aria-labelledby="how-h">
+  <div class="container narrow">
+    <div class="answer-block"><h2 id="how-h">How does a servo voltage stabilizer work?</h2><p>A control card measures the output voltage continuously. When it drifts, the card drives a small servo motor that moves a carbon brush along a variable transformer. That feeds a buck-boost transformer in series with the supply, which adds or removes just enough voltage to bring the output back to the set value, smoothly and without steps.</p></div>
+    <div class="answer-block"><h2>What output accuracy do I need: ±1% or ±3%?</h2><p>Accuracy is how far the output may drift from the set voltage. On 415V, ±1% means about 411–419V and ±3% means about 403–427V. CNC controls, medical and lab equipment are happiest at ±1%; general motor loads work fine with a wider band. Our 60–75 KVA oil cooled datasheet states ±1%; ask for the figure on other models.</p></div>
+    <p>More detail: <a href="/guides/servo-vs-static-stabilizer/">servo vs static stabilizers</a> · <a href="/guides/air-vs-oil-cooled-stabilizer/">air vs oil cooled</a> · <a href="/guides/servo-stabilizer-kva-calculator/">KVA calculator</a> · <a href="/guides/servo-stabilizer-price/">what decides the price</a></p>
+  </div>
+</section>
+<section class="section section-muted" aria-labelledby="choose-h">
   <div class="container">
     <div class="section-head"><h2 id="choose-h">How to choose: phase, capacity and cooling</h2></div>
     <div class="grid grid-3">
@@ -604,7 +707,7 @@ ${quoteForm({ heading: 'Get a Servo Stabilizer Quote for Your Factory or Home' }
     </div>
   </div>
 </section>
-<section class="section section-muted" aria-labelledby="range-h">
+<section class="section" aria-labelledby="range-h">
   <div class="container">
     <div class="section-head"><h2 id="range-h">Our servo stabilizer range</h2></div>
     ${productGrid(servo)}
@@ -616,11 +719,60 @@ ${quoteForm({ interest: 'Not sure, help me choose' })}`;
   addPage({
     path: '/servo-voltage-stabilizer/', trail,
     title: 'Servo Voltage Stabilizer 5–500 KVA | Neelkantha',
-    desc: 'Air cooled and oil cooled servo voltage stabilizers, single and three phase, 5 to 500 KVA. Built in Odhav, Ahmedabad with installation and AMC. Compare models.',
-    schema: [faqSchema(hubFaq), { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: servo.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(productUrl(p)), name: p.name })) }],
+    desc: 'Air and oil cooled servo voltage stabilizers, single and three phase, 5 to 500 KVA. Built in Odhav, Ahmedabad with installation and AMC. Compare models.',
+    schema: [itemListSchema(servo, 'Neelkantha servo voltage stabilizers')],
     body, priority: '0.9',
   });
 }
+// CATEGORY PAGES (oil cooled, air cooled, three phase)
+for (const c of CATEGORIES) {
+  const url = `/servo-voltage-stabilizer/${c.slug}/`;
+  const trail = [['Home', '/'], ['Servo Voltage Stabilizer', '/servo-voltage-stabilizer/'], [c.name.replace(/ servo stabilizers$/, '').replace(/^./, (m) => m.toUpperCase()), url]];
+  const list = c.products.map(productBy);
+  const capacity = (p) => (p.specs.find(([k]) => k === 'Capacity') || ['', p.chips[0]])[1];
+  const body = `${pageHero({ trail, eyebrow: c.name, h1: c.h1, lead: c.answer })}
+<section class="section" aria-labelledby="when-h">
+  <div class="container split split-top">
+    <div>
+      <h2 id="when-h">When to choose ${c.name.toLowerCase()}</h2>
+      <ul class="check-list">${c.when.map((w) => `<li>${icon('check')}<span>${w}</span></li>`).join('')}</ul>
+    </div>
+    <div class="callout">
+      <h2 class="h3">How to choose the right KVA</h2>
+      <p>${quickKva()}</p>
+      <a class="link-arrow" href="/guides/servo-stabilizer-kva-calculator/">Use the KVA calculator ${icon('arrow')}</a>
+    </div>
+  </div>
+</section>
+<section class="section section-muted" aria-labelledby="cmpm-h">
+  <div class="container">
+    <h2 id="cmpm-h">Compare ${c.name.toLowerCase()}</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cmpm-h">
+      <table class="spec-table">
+        <thead><tr><th scope="col">Model</th><th scope="col">Capacity</th><th scope="col">Phase</th><th scope="col">Cooling</th><th scope="col">Best for</th></tr></thead>
+        <tbody>${list.map((p) => `<tr><th scope="row"><a href="${productUrl(p)}">${esc(p.name)}</a></th><td>${capacity(p)}</td><td>${p.modelPhase}</td><td>${p.modelCooling}</td><td>${p.uses.slice(0, 2).join(', ')}</td></tr>`).join('')}</tbody>
+      </table>
+    </div>
+  </div>
+</section>
+<section class="section" aria-labelledby="cm-h">
+  <div class="container">
+    <h2 id="cm-h">Models in this range</h2>
+    ${productGrid(list)}
+  </div>
+</section>
+<section class="section section-muted" aria-labelledby="cg-h">
+  <div class="container">
+    <h2 id="cg-h">Guides for this choice</h2>
+    ${guideCards(c.guides.map((sl) => GUIDES.find((g) => g.slug === sl)))}
+  </div>
+</section>
+${faqBlock([...c.faq, FAQ.custom])}
+${ctaBand()}
+${quoteForm({ interest: 'Not sure, help me choose', heading: `Get a quote for ${c.name.toLowerCase()}` })}`;
+  addPage({ path: url, trail, title: c.title, desc: c.desc, schema: [itemListSchema(list, c.name)], body, priority: '0.9' });
+}
+
 function quickKva() { return 'Add the running load of every machine in kW, divide by 0.8 to get KVA and add 20–25% for motor starting and future machines.'; }
 
 // TRANSFORMER HUB
@@ -638,7 +790,7 @@ ${quoteForm({ interest: 'Isolation Transformer' })}`;
   addPage({
     path: '/transformers/', trail,
     title: 'Auto & Isolation Transformer Manufacturer | Neelkantha',
-    desc: 'Auto transformers and isolation transformers built to your KVA and voltage ratio in Odhav, Ahmedabad. Single and three phase, with installation and service.',
+    desc: 'Auto and isolation transformers built to your KVA and voltage ratio in Odhav, Ahmedabad. Single and three phase, with installation and service.',
     body, priority: '0.7',
   });
 }
@@ -721,7 +873,7 @@ for (const p of PRODUCTS) {
       <h2 class="h3">How to choose the right KVA</h2>
       <p>${quickKva()}</p>
       <p>Not sure about the numbers? Send us your load list or a photo of the machine nameplate and we will size it for you.</p>
-      <a class="link-arrow" href="/faq/">Read the stabilizer FAQ ${icon('arrow')}</a>
+      <a class="link-arrow" href="/guides/servo-stabilizer-kva-calculator/">Use the KVA calculator ${icon('arrow')}</a>
     </div>
   </div>
 </section>
@@ -738,20 +890,21 @@ for (const p of PRODUCTS) {
   </div>
 </section>
 ${featured}
+${(p.sections || []).length ? `<section class="section" aria-label="More about the ${esc(p.name.toLowerCase())}"><div class="container narrow">${p.sections.map(([h, t]) => `<div class="answer-block"><h2>${h}</h2><p>${t}</p></div>`).join('')}</div></section>` : ''}
 ${faqBlock(p.faq, { heading: `${p.name}: FAQs` })}
 
 <section class="section section-muted" aria-labelledby="rel-h">
   <div class="container">
     <h2 id="rel-h">Related products</h2>
     ${productGrid(related)}
-    <p class="related-services">Services for this product: <a href="/services/stabilizer-installation/">installation and commissioning</a> · <a href="/services/amc-repair/">AMC and repair</a> · <a href="/services/custom-stabilizer-design/">custom design</a> · <a href="${parent[1]}">all ${parent[0].toLowerCase()}s</a></p>
+    <p class="related-services">Services for this product: <a href="/services/stabilizer-installation/">installation and commissioning</a> · <a href="/services/amc-repair/">AMC and repair</a> · <a href="/services/custom-stabilizer-design/">custom design</a> · <a href="${parent[1]}">all ${p.group === 'servo' ? 'servo stabilizers' : 'transformers'}</a>${CATEGORIES.filter((c) => c.products.includes(p.slug)).map((c) => ` · <a href="/servo-voltage-stabilizer/${c.slug}/">${c.name.toLowerCase()}</a>`).join('')}</p>
   </div>
 </section>
 ${quoteForm({ interest: p.name, heading: `Get a quote for the ${p.name}` })}`;
   addPage({
     path: url, trail, title: p.title, desc: p.desc, ogType: 'product',
-    ogImage: abs(`/assets/img/${MANIFEST[p.image].files.find((f) => f.w >= 900)?.file || MANIFEST[p.image].files.at(-1).file}`), ogAlt: p.alt,
-    schema: [productSchema(p), faqSchema(p.faq)],
+    ogImage: (() => { const f = MANIFEST[p.image].files.find((x) => x.w >= 900) || MANIFEST[p.image].files.at(-1); return { url: abs(`/assets/img/${f.file}`), w: f.w, h: f.h }; })(), ogAlt: p.alt,
+    schema: [productSchema(p)],
     body, priority: '0.8',
   });
 }
@@ -759,7 +912,7 @@ ${quoteForm({ interest: p.name, heading: `Get a quote for the ${p.name}` })}`;
 // SERVICES HUB + PAGES
 {
   const trail = [['Home', '/'], ['Services', '/services/']];
-  const body = `${pageHero({ trail, eyebrow: 'Design · Installation · AMC', h1: 'Stabilizer Design, Installation and AMC Services in Ahmedabad', lead: 'From choosing the right KVA to keeping the stabilizer running for years, our own team handles every step. Same-day installation is available in Ahmedabad, and AMC starts from ₹2,000 per year with 2 free service visits.' })}
+  const body = `${pageHero({ trail, eyebrow: 'Design · Installation · AMC', h1: 'Stabilizer Design, Installation and AMC Services in Ahmedabad', lead: 'From choosing the right KVA to keeping the stabilizer running for years, our own team handles every step. Same-day installation is available in Ahmedabad, and our Annual Maintenance Contracts keep the stabilizer correcting accurately for years.' })}
 <section class="section" aria-labelledby="sv-h">
   <div class="container">
     <h2 id="sv-h" class="visually-hidden">Our services</h2>
@@ -770,7 +923,7 @@ ${quoteForm({ interest: p.name, heading: `Get a quote for the ${p.name}` })}`;
 </section>
 ${faqBlock([FAQ.amc, FAQ.custom, FAQ.delivery])}
 ${quoteForm({ interest: 'Installation' })}`;
-  addPage({ path: '/services/', trail, title: 'Stabilizer Design, Installation & AMC | Neelkantha', desc: 'Servo stabilizer services in Ahmedabad: custom design in 3–5 days, same-day installation and AMC from ₹2,000 a year with 2 free visits. Call or WhatsApp us.', schema: [faqSchema([FAQ.amc, FAQ.custom, FAQ.delivery])], body, priority: '0.7' });
+  addPage({ path: '/services/', trail, title: 'Stabilizer Design, Installation & AMC | Neelkantha', desc: 'Servo stabilizer services in Ahmedabad: custom design in 3–5 days, same-day installation, AMC, repair and spares from our Odhav workshop. Call or WhatsApp.', body, priority: '0.7' });
 }
 for (const s of SERVICES) {
   const url = `/services/${s.slug}/`;
@@ -810,7 +963,7 @@ for (const s of SERVICES) {
 </section>
 ${faqBlock(s.faq)}
 ${quoteForm({ interest: s.slug === 'amc-repair' ? 'AMC or repair' : s.slug === 'stabilizer-installation' ? 'Installation' : 'Custom stabilizer design', heading: `Book ${s.name.toLowerCase()}` })}`;
-  addPage({ path: url, trail, title: s.title, desc: s.desc, schema: [serviceSchema(s), faqSchema(s.faq)], body, priority: '0.7' });
+  addPage({ path: url, trail, title: s.title, desc: s.desc, schema: [serviceSchema(s)], body, priority: '0.7' });
 }
 
 // INDUSTRIES HUB + PAGES
@@ -827,7 +980,7 @@ ${quoteForm({ interest: s.slug === 'amc-repair' ? 'AMC or repair' : s.slug === '
 </section>
 ${ctaBand('Your industry not listed?', 'We protect any three-phase or single-phase load. Send us your machine list and we will recommend a stabilizer.')}
 ${quoteForm({ interest: 'Not sure, help me choose' })}`;
-  addPage({ path: '/industries/', trail, title: 'Voltage Stabilizers for Industries in Gujarat | Neelkantha', desc: 'Which servo stabilizer fits your industry: CNC, textile, pharma, ceramic, plastic, cold storage and more. Sizing examples, products and quotes from Ahmedabad.', body, priority: '0.6' });
+  addPage({ path: '/industries/', trail, title: 'Voltage Stabilizers for Industries in Gujarat | Neelkantha', desc: 'Which servo stabilizer fits your industry: CNC, textile, pharma, hospitals, lifts, ceramic and more. Sizing examples and quotes from Ahmedabad.', body, priority: '0.6' });
 }
 for (const x of INDUSTRIES) {
   const url = `/industries/${x.slug}/`;
@@ -855,9 +1008,72 @@ for (const x of INDUSTRIES) {
     ${productGrid(x.products.map(productBy))}
   </div>
 </section>
+${caseStudies(CASE_STUDIES.filter((c) => c.industry === x.slug), `Installations in ${x.name.toLowerCase()}`)}
 ${faqBlock(x.faq)}
 ${quoteForm({ heading: `Get a stabilizer quote for your ${x.name.split(' ')[0].toLowerCase()} unit`, interest: 'Not sure, help me choose' })}`;
-  addPage({ path: url, trail, title: x.title, desc: x.desc, schema: [faqSchema(x.faq)], body, priority: '0.6' });
+  addPage({ path: url, trail, title: x.title, desc: x.desc, body, priority: '0.6' });
+}
+
+// GUIDES HUB + PAGES
+{
+  const trail = [['Home', '/'], ['Guides', '/guides/']];
+  const body = `${pageHero({ trail, eyebrow: 'Buying guides', h1: 'Servo Stabilizer Buying Guides', lead: 'Short, plain answers to the questions buyers ask before ordering a servo stabilizer or transformer: how to size it, which type to choose and what decides the price.', actions: false })}
+<section class="section" aria-labelledby="gl-h">
+  <div class="container">
+    <h2 id="gl-h" class="visually-hidden">All guides</h2>
+    ${guideCards(GUIDES)}
+  </div>
+</section>
+${ctaBand('Prefer to ask an engineer?', 'Send us your load list or a photo of the machine nameplate. We will recommend the KVA and cooling type, free.')}
+${quoteForm({ interest: 'Not sure, help me choose' })}`;
+  addPage({ path: '/guides/', trail, title: 'Servo Stabilizer Buying Guides | Neelkantha', desc: 'Guides to choosing a servo stabilizer: KVA calculator, servo vs static, air vs oil cooled, auto vs isolation transformer and what decides the price.', body, priority: '0.7' });
+}
+const CALC = `<div class="calc" data-calc hidden>
+  <h2 class="h3" id="calc-h">KVA calculator</h2>
+  <form class="calc-form" aria-labelledby="calc-h" novalidate>
+    <fieldset class="calc-phase">
+      <legend>Supply</legend>
+      <label><input type="radio" name="cphase" value="3" checked> Three phase (415V)</label>
+      <label><input type="radio" name="cphase" value="1"> Single phase (230V)</label>
+    </fieldset>
+    <div class="table-wrap">
+      <table class="calc-table">
+        <caption class="visually-hidden">Machines and their ratings</caption>
+        <thead><tr><th scope="col">Machine (optional)</th><th scope="col">Qty</th><th scope="col">Rating</th><th scope="col">Unit</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
+        <tbody data-calc-rows></tbody>
+      </table>
+    </div>
+    <button type="button" class="btn btn-outline btn-sm" data-calc-add>Add a machine</button>
+    <div class="form-row calc-settings">
+      <div class="field"><label for="c-pf">Power factor</label><input id="c-pf" type="number" inputmode="decimal" min="0.5" max="1" step="0.05" value="0.8" aria-describedby="c-pf-hint"><p class="field-hint" id="c-pf-hint">0.8 suits most motor loads</p></div>
+      <div class="field"><label for="c-margin">Margin (%)</label><input id="c-margin" type="number" inputmode="numeric" min="0" max="100" step="5" value="25" aria-describedby="c-margin-hint"><p class="field-hint" id="c-margin-hint">For motor starting and future machines</p></div>
+    </div>
+  </form>
+  <div class="calc-result" aria-live="polite" data-calc-out></div>
+</div>`;
+for (const g of GUIDES) {
+  const url = `/guides/${g.slug}/`;
+  const trail = [['Home', '/'], ['Guides', '/guides/'], [g.name, url]];
+  const updated = new Date(BUILD_DATE).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  const table = g.table ? `<div class="table-wrap" tabindex="0" role="region" aria-labelledby="${g.slug}-cap"><table class="spec-table${g.table.head.length > 2 ? ' cmp-table' : ''}"><caption id="${g.slug}-cap">${g.table.caption}</caption><thead><tr>${g.table.head.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${g.table.rows.map(([k, ...v]) => `<tr><th scope="row">${k}</th>${v.map((x) => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+  const body = `${pageHero({ trail, eyebrow: 'Buying guide', h1: g.h1, lead: '', actions: false, extra: `<p class="byline">By ${SITE.name}, Odhav, Ahmedabad · Updated ${updated}</p>` })}
+<section class="section section-tight">
+  <div class="container narrow">
+    <div class="answer-block answer-lead"><h2>${esc(g.question)}</h2><p>${g.answer}</p></div>
+    ${g.calculator ? CALC : ''}
+    ${g.sections.map(([h, t]) => `<h2>${h}</h2><p>${t}</p>`).join('\n    ')}
+    ${table}
+  </div>
+</section>
+${faqBlock(g.faq, { heading: 'More questions' })}
+<section class="section section-muted" aria-labelledby="rg-h">
+  <div class="container">
+    <h2 id="rg-h">Related guides</h2>
+    ${guideCards(g.related.map((sl) => GUIDES.find((x) => x.slug === sl)))}
+  </div>
+</section>
+${quoteForm({ interest: 'Not sure, help me choose', heading: 'Get a free sizing and quote' })}`;
+  addPage({ path: url, trail, title: g.title, desc: g.desc, ogType: 'article', schema: [articleSchema(g, url)], body, priority: '0.6' });
 }
 
 // AHMEDABAD
@@ -868,7 +1084,6 @@ ${quoteForm({ heading: `Get a stabilizer quote for your ${x.name.split(' ')[0].t
     ['Can I visit your workshop?', 'Yes. Call us first so the right person is available: ' + SITE.address.line1 + ', ' + SITE.address.line2 + ', Ahmedabad ' + SITE.address.postcode + '.'],
     FAQ.amc,
   ];
-  const t = TESTIMONIALS[2];
   const body = `${pageHero({ trail, eyebrow: 'Workshop in Odhav', h1: 'Servo Stabilizer Sales, Installation and Service in Ahmedabad', lead: 'We build stabilizers in Odhav and serve the whole of Ahmedabad: industrial estates, offices, clinics and homes. Being local means faster site visits, same-day installation when cabling is ready, and spares close by.' })}
 <section class="section" aria-labelledby="areas-h">
   <div class="container">
@@ -887,8 +1102,7 @@ ${quoteForm({ heading: `Get a stabilizer quote for your ${x.name.split(' ')[0].t
         <li><a href="/servo-voltage-stabilizer/oil-cooled-100-150-kva/">Oil cooled 100–150 KVA</a> for three-shift factories in Naroda and Vatva</li>
       </ul>
       <h2>Delivery and service</h2>
-      <p>We deliver within Ahmedabad on our own transport, install with our technicians and support the unit through AMC (from ₹2,000 per year with 2 free visits) and repair.</p>
-      <figure class="quote-card"><blockquote><p>“${esc(t.quote)}”</p></blockquote><figcaption><strong>${esc(t.name)}</strong><span>${esc(t.role)}</span></figcaption></figure>
+      <p>We deliver within Ahmedabad on our own transport, install with our technicians (same-day installation is available when the site cabling is ready) and support the unit through AMC, spares and repair.</p>
     </div>
     <div>
       <h2>Find our workshop</h2>
@@ -897,9 +1111,15 @@ ${quoteForm({ heading: `Get a stabilizer quote for your ${x.name.split(' ')[0].t
     </div>
   </div>
 </section>
+<section class="section" aria-labelledby="vm-a">
+  <div class="container narrow">
+    <div class="answer-block"><h2 id="vm-a">How do I verify a servo stabilizer manufacturer in Ahmedabad?</h2><p>Check four things before you order: a valid GST registration on the GST portal, a workshop address you can visit, reviews on the company’s Google Business Profile, and a written quotation that states the KVA, input voltage range, output accuracy, cooling and warranty. A real manufacturer will show you all four. Here is ours:</p></div>
+  </div>
+</section>
+${verifyBlock({ id: 'verify-a', heading: 'Neelkantha Stabilizers: Check Us', muted: true })}
 ${faqBlock(faq)}
 ${quoteForm({ heading: 'Get a stabilizer quote in Ahmedabad' })}`;
-  addPage({ path: '/locations/ahmedabad/', trail, title: 'Stabilizer Supplier & Service in Ahmedabad | Neelkantha', desc: 'Servo stabilizer sales, same-day installation and AMC across Ahmedabad: Odhav, Naroda, Vatva, Changodar, Sanand and the city. Workshop in Odhav. Get a quote.', schema: [business(), faqSchema(faq)], body, priority: '0.7' });
+  addPage({ path: '/locations/ahmedabad/', trail, title: 'Stabilizer Supplier & Service in Ahmedabad | Neelkantha', desc: 'Servo stabilizer sales, same-day installation and AMC across Ahmedabad: Odhav, Naroda, Vatva, Changodar, Sanand and the city. Workshop in Odhav.', body, priority: '0.7' });
 }
 
 // ABOUT
@@ -909,6 +1129,8 @@ ${quoteForm({ heading: 'Get a stabilizer quote in Ahmedabad' })}`;
     ['Business type', 'Manufacturer, supplier and service provider'],
     ['Location', 'Odhav, Ahmedabad, Gujarat'],
     ['Established', SITE.founded],
+    ['Founder', SITE.founder.name],
+    ['Units installed', `${SITE.unitsInstalled} since ${SITE.founded}`],
     ['GST', SITE.gst],
     ['Shipping', 'Road, rail and air'],
     ['Payment', 'UPI, cheque/DD, cash'],
@@ -919,7 +1141,7 @@ ${quoteForm({ heading: 'Get a stabilizer quote in Ahmedabad' })}`;
     <div>
       <h2 id="story-h">Servo Stabilizer Manufacturer and Service Provider in Ahmedabad</h2>
       <p>Since ${SITE.founded} we have built air-cooled and oil-cooled stabilizers for factories, CNC and machine shops, agro-processing units, clinics and homes across Gujarat and India.</p>
-      <p>Voltage fluctuation shortens the life of motors, drives, PLCs, compressors and medical equipment. Our stabilizers hold output at 415V ±1% (three-phase models) so your machines run on steady power, with servo and bypass modes for safe maintenance.</p>
+      <p>Voltage fluctuation shortens the life of motors, drives, PLCs, compressors and medical equipment. Our stabilizers hold the output steady while the grid swings; for example, the <a href="/servo-voltage-stabilizer/oil-cooled-60-75-kva/">60–75 KVA oil cooled model</a> corrects a 300–470V input to 415V ±1%, with servo and bypass modes for safe maintenance.</p>
       <p>Every unit is assembled and tested at our Odhav workshop. Our team helps you choose the right KVA, installs the unit on site and supports it through AMC, spares and repair.</p>
     </div>
     <div class="callout">
@@ -928,6 +1150,26 @@ ${quoteForm({ heading: 'Get a stabilizer quote in Ahmedabad' })}`;
     </div>
   </div>
 </section>
+<section class="section section-muted" aria-labelledby="team-h">
+  <div class="container split split-top">
+    <div>
+      <p class="eyebrow">Who you deal with</p>
+      <h2 id="team-h">Founded by ${SITE.founder.name}</h2>
+      <p>${SITE.name} was founded in ${SITE.founded} by ${SITE.founder.name}, who runs the business from our workshop in Odhav. When you call us, you speak to the people who size, build, install and service your stabilizer, not a call centre.</p>
+      <p>Our technicians install and commission every unit we sell in Ahmedabad and support it through AMC and repair. Outside Ahmedabad we plan installation with you when you order.</p>
+    </div>
+    <div class="callout">
+      <h2 class="h3">How we work</h2>
+      <ul class="check-list">
+        <li>${icon('check')}<span>We size the KVA from your load list, free</span></li>
+        <li>${icon('check')}<span>Every unit is load-tested at our Odhav workshop before dispatch</span></li>
+        <li>${icon('check')}<span>Same-day installation available in Ahmedabad</span></li>
+        <li>${icon('check')}<span>We reply within 2 business hours, ${SITE.hours}</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+${verifyBlock({ id: 'verify-ab', heading: 'Check Us Before You Buy', intro: 'Every claim on this page can be checked.' })}
 <section class="section section-muted" aria-labelledby="ab-gal">
   <div class="container">
     <h2 id="ab-gal">From our workshop</h2>
@@ -940,7 +1182,7 @@ ${quoteForm({ heading: 'Get a stabilizer quote in Ahmedabad' })}`;
 </section>
 ${ctaBand('Talk to our team', 'Tell us about your machines and supply. We will recommend the right stabilizer, free.')}
 ${quoteForm()}`;
-  addPage({ path: '/about/', trail, title: 'About Neelkantha Stabilizers | Servo Stabilizer Maker, Odhav', desc: 'Neelkantha Stabilizers (Neelkanth Stabilizers) builds servo voltage stabilizers and transformers in Odhav, Ahmedabad since 2023. Meet the team and our workshop.', schema: [business()], body, priority: '0.6' });
+  addPage({ path: '/about/', trail, title: 'About Neelkantha Stabilizers, Odhav, Ahmedabad', desc: 'Neelkantha Stabilizers, founded in 2023 by Chintan Patel, builds servo voltage stabilizers and transformers in Odhav, Ahmedabad. 500+ units installed.', body, priority: '0.6' });
 }
 
 // CONTACT
@@ -962,7 +1204,7 @@ ${quoteForm()}`;
   </div>
 </section>
 ${quoteForm({ heading: 'Request a quote' })}`;
-  addPage({ path: '/contact/', trail, title: 'Contact Neelkantha Stabilizers | Get a Stabilizer Quote', desc: 'Call +91 93160 42665, WhatsApp or send the form for a servo stabilizer quote. Workshop at Odhav, Ahmedabad. Reply within 2 business hours, Mon–Sat.', schema: [business()], body, priority: '0.7' });
+  addPage({ path: '/contact/', trail, title: 'Contact Neelkantha Stabilizers | Get a Stabilizer Quote', desc: 'Call +91 93160 42665, WhatsApp or send the form for a servo stabilizer quote. Workshop at Odhav, Ahmedabad. Reply within 2 business hours, Mon–Sat.', body, priority: '0.7' });
 }
 
 // FAQ
@@ -972,7 +1214,7 @@ ${quoteForm({ heading: 'Request a quote' })}`;
   const body = `${pageHero({ trail, eyebrow: 'Help', h1: 'Servo Stabilizer FAQs', lead: 'Straight answers on choosing, installing and maintaining a servo voltage stabilizer. Can’t find yours? Call or WhatsApp us.', actions: false })}
 ${faqBlock(all, { heading: 'Questions and answers' })}
 ${quoteForm()}`;
-  addPage({ path: '/faq/', trail, title: 'Servo Stabilizer FAQs: KVA, Cooling, AMC | Neelkantha', desc: 'Answers on servo voltage stabilizers: how they work, air vs oil cooled, how to choose KVA, servo vs static, warranty, delivery, installation and AMC costs.', schema: [faqSchema(all)], body, priority: '0.6' });
+  addPage({ path: '/faq/', trail, title: 'Servo Stabilizer FAQs: KVA, Cooling, AMC | Neelkantha', desc: 'Answers on servo voltage stabilizers: how they work, air vs oil cooled, how to choose KVA, servo vs static, warranty, delivery, installation and AMC costs.', body, priority: '0.6' });
 }
 
 // LEGAL
@@ -1084,26 +1326,156 @@ ${pages.filter((p) => p.inSitemap !== false && !p.noindex).map((p) => `  <url><l
 </urlset>
 `;
 writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap);
-writeFileSync(path.join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /_build/\n\nSitemap: ${SITE.origin}/sitemap.xml\n`);
+writeFileSync(path.join(ROOT, 'robots.txt'), `# ${SITE.name}: every page may be crawled. AI search and assistant crawlers are welcome.
+# Optional AI-use policy (Content-Signal is a draft standard; add it only once the owner has decided):
+# Content-Signal: search=yes, ai-input=yes, ai-train=no
+User-agent: *
+Allow: /
+Disallow: /_build/
 
-// Content checklist for the owner: what still needs proof before it can go on the site.
-const checklist = `# Content checklist – confirm before or soon after launch
+Sitemap: ${SITE.origin}/sitemap.xml
+`);
+
+// llms.txt: a plain-text map of the site for AI assistants (optional; Google Search ignores it).
+const indexed = pages.filter((p) => p.inSitemap !== false && !p.noindex);
+const linkLine = (p) => `- [${plain(p.title).replace(/ \| Neelkantha.*$/, '')}](${abs(p.path)}): ${plain(p.desc)}`;
+const group = (test) => indexed.filter((p) => test(p.path)).map(linkLine).join('\n');
+writeFileSync(path.join(ROOT, 'llms.txt'), `# ${SITE.name}
+
+> ${SITE.name} (also written ${SITE.altName}) manufactures air cooled and oil cooled servo voltage stabilizers from 5 to 500 KVA, auto transformers and isolation transformers at its workshop in Odhav, Ahmedabad, Gujarat, India, and installs and services them.
+
+## Key facts
+- Founded: ${SITE.founded}, by ${SITE.founder.name}
+- Address: ${SITE.address.street}, ${SITE.address.city}, ${SITE.address.region} ${SITE.address.postcode}, India
+- Phone: ${SITE.phones.map((x) => x.label).join(', ')} (WhatsApp: ${SITE.phones[0].label})
+- Email: ${SITE.emails[0]}
+- Hours: ${SITE.hours}
+- GSTIN: ${SITE.gst}
+- Units installed: ${SITE.unitsInstalled} since ${SITE.founded}
+- Range: single phase 5–20 KVA; three phase 10–500 KVA (air cooled up to 80 KVA, oil cooled 60–500 KVA); custom auto and isolation transformers
+- Service: same-day installation available in Ahmedabad; AMC and repair; dispatch across India
+
+## Products
+${group((x) => x.startsWith('/servo-voltage-stabilizer/') || x.startsWith('/transformers/'))}
+
+## Buying guides
+${group((x) => x.startsWith('/guides/'))}
+
+## Services and industries
+${group((x) => x.startsWith('/services/') || x.startsWith('/industries/') || x.startsWith('/locations/'))}
+
+## Company
+${group((x) => ['/', '/about/', '/contact/', '/faq/'].includes(x))}
+`);
+
+// Netlify headers: caching (the audit found max-age=0 on everything) and security headers.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.googletagmanager.com https://*.google-analytics.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com https://*.google.com https://*.google.co.in https://*.gstatic.com https://*.googleapis.com",
+  "font-src 'self'",
+  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://stats.g.doubleclick.net",
+  "frame-src https://www.google.com https://maps.google.com https://www.googletagmanager.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  'upgrade-insecure-requests',
+].join('; ');
+writeFileSync(path.join(ROOT, '_headers'), `# Netlify headers. Generated by _build/build.mjs; edit there.
+# If you add a new third-party tag in Google Tag Manager (e.g. Meta Pixel), add its domains to the CSP below.
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy: ${CSP}
+
+# CSS and JS are versioned with ?v= on every build, fonts never change: cache for a year.
+/assets/css/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/js/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
+# Images keep their file names when replaced, so cache for 30 days.
+/assets/img/*
+  Cache-Control: public, max-age=2592000
+/favicon.png
+  Cache-Control: public, max-age=604800
+/apple-touch-icon.png
+  Cache-Control: public, max-age=604800
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+`);
+
+// Netlify redirects: old one-page-site image URLs (indexed in Google Images and shared on WhatsApp)
+// go to the new files; build files and notes are never served.
+const OLD_IMAGES = {
+  'Single phase sarvo voltage stabilizer Air cooled 5 kva 7.5 kva 10 kva 15 kva 20 kva.jpeg': 'single-phase-servo-stabilizer-5-20-kva',
+  'In door 10 kva to 50 kva.jpeg': 'indoor-air-cooled-servo-stabilizer-10-50-kva',
+  '10 kva upto 50 kva Air cooled servo voltage stabilizer indore type.jpeg': 'air-cooled-servo-stabilizer-10-50-kva-indoor-cabinet',
+  'Outdoor 10 to 50 kva IP 65.jpeg': 'outdoor-ip65-servo-stabilizer-10-50-kva',
+  '60 kva  70 kva 75 kva 80 kva Air cooled servo voltage stabilizer.jpeg': 'air-cooled-servo-stabilizer-60-80-kva',
+  '100 kva three phase servo voltage stabilizer.jpeg': 'three-phase-servo-stabilizer-100-kva',
+  '60 kva 70 kva 75 kva oil cooled servo voltage stabilizer.jpeg': 'oil-cooled-servo-stabilizer-60-75-kva',
+  '100 125 150 kva Three phase servo voltage stabilizer Oil COOLED.jpeg': 'oil-cooled-servo-stabilizer-100-150-kva',
+  'oil-cooled-100-150kva.jpeg': 'oil-cooled-servo-stabilizer-100-150-kva',
+  '125 kva Three phase servo voltage stabilizer Oil COOLED.jpeg': 'oil-cooled-servo-stabilizer-125-kva',
+  '200 kva 300 kva 400 kva 450 kva 500 kva Three phase servo voltage stabilizer Oil COOLED.jpeg': 'oil-cooled-servo-stabilizer-200-500-kva',
+  'AUTO TRANSFORMER.jpeg': 'auto-transformer',
+  'ISOLATION TRANSFORMER.jpeg': 'isolation-transformer',
+  '125 kva Three phase isolation transformer 415v to 208v.jpeg': 'isolation-transformer-125-kva-415v-208v',
+};
+const bigFile = (slug) => (MANIFEST[slug].files.find((f) => f.w >= 900) || MANIFEST[slug].files.at(-1)).file;
+writeFileSync(path.join(ROOT, '_redirects'), `# Netlify redirects. Generated by _build/build.mjs; edit there.
+# Never serve build sources or internal notes.
+/_build/*                 /404.html  404!
+/README.md                /404.html  404!
+/CONTENT-CHECKLIST.md     /404.html  404!
+/SEO-IMPLEMENTATION.md    /404.html  404!
+/OFFSITE-SEO-PLAYBOOK.md  /404.html  404!
+
+# Old one-page site files
+${Object.entries(OLD_IMAGES).map(([old, slug]) => `/images/${encodeURI(old)}  /assets/img/${bigFile(slug)}  301!`).join('\n')}
+/images/company_logo.jpeg  /assets/img/neelkantha-stabilizers-logo.jpg  301!
+/images/servo-stabilizer-showcase.png  /assets/img/og-servo-voltage-stabilizer.jpg  301!
+/styles.css               /assets/css/site.css  301!
+/script.js                /assets/js/site.js  301!
+`);
+
+// Owner checklist: what was confirmed, what still needs proof.
+const checklist = `# Content checklist
 
 Generated by \`node _build/build.mjs\` on ${BUILD_DATE}. Edit \`_build/data.mjs\`, then rebuild.
 
-## Business facts shown on the site
-- [ ] "${SITE.unitsInstalled} units installed since ${SITE.founded}" (homepage trust bar) – confirm the real number.
-- [ ] Pincode: the site uses **${SITE.address.postcode}**; the visiting card says **382430**. Use one everywhere (Google Business Profile, IndiaMART, Justdial).
-- [ ] GST ${SITE.gst} is current.
-- [ ] "415V ±1%" output for three-phase models (About text) – only the 60–75 KVA oil cooled datasheet confirms it.
-- [ ] Reply within 2 business hours, same-day installation in Ahmedabad, design in 3–5 business days, AMC from ₹2,000/yr with 2 free visits – keep only if the team always delivers.
-- [ ] Testimonials (Ankit Sharma, Priya Verma, Rahul Mehta) are real customers who agreed to be quoted. The unverifiable lines ("80% repair cost", "3 years") were removed.
-- [ ] Business-domain email (e.g. sales@neelkanthastabilizers.in) – the site still shows Gmail addresses.
-- [ ] Company LinkedIn page – the personal profile link was removed; add the company page to \`SITE\` when it exists.
+## Confirmed by the owner (2026-12-19) – use these exact values everywhere
+- Name: **${SITE.name}** (alternate spelling ${SITE.altName})
+- Founded: **${SITE.founded}** · Founder: **${SITE.founder.name}**
+- Address: **${SITE.address.street}, ${SITE.address.city}, ${SITE.address.region} ${SITE.address.postcode}**
+- Phones: ${SITE.phones.map((x) => x.label).join(' · ')} · Hours: ${SITE.hours}
+- Claims kept: ${SITE.unitsInstalled} units installed since ${SITE.founded}; same-day installation available in Ahmedabad; reply within 2 business hours.
+
+Also kept from the client's original site: custom design in 3–5 business days; payment by cash, cheque/DD and UPI.
+
+## Removed on 2026-12-19 (do not re-add without proof)
+10,000+ customers · 100% quality assured · ISO 9001 and BIS (no certificate numbers) · correction under 20 ms · up to 1200 KVA · 24/7 support · "No. of employees: 5" · AMC price (₹2,000/yr, 2 free visits) · the 3 unverified testimonials.
+
+## Still to confirm (each line is shown on the site today)
+- [ ] Every unit is load-tested at the Odhav workshop before dispatch (product pages, About, proof section).
+- [ ] "415V ±1%" is quoted only for the 60–75 KVA oil cooled model (from its datasheet). Send datasheets for the others.
+- [ ] Business-domain email (e.g. sales@neelkanthastabilizers.in) to replace the Gmail addresses.
 - [ ] Do you repair other brands? If yes, add a line to the AMC and repair page.
 
-## Removed claims (do not re-add without proof)
-10,000+ customers · 100% quality assured · BIS compliant · correction under 20 ms · up to 1200 KVA · 24/7 support · PositiveSSL badge · "No. of employees: 5".
+## Proof to add when available (each one renders automatically once added to data.mjs)
+- [ ] Real installations → \`CASE_STUDIES\` (customer or anonymised description, problem, solution, result, product, month). One per industry page is the goal.
+- [ ] Testimonials → \`TESTIMONIALS\`, only with written permission, company name and date.
+- [ ] Workshop and testing photos (factory floor, test bench, dispatch) → \`_build/source-images/\`, then \`python _build/images.py\`.
+- [ ] Profile URLs with identical NAP (IndiaMART, JustDial, LinkedIn company page, TradeIndia after the address fix) → \`SITE.profiles\`.
+- [ ] A published price ("from ₹…") or rating would let Google show Product rich results. Without one, Search Console may list the Product markup as "missing offers"; that is expected and does not hurt rankings.
 
 ## Datasheet values missing per product
 ${PRODUCTS.map((p) => `- **${p.name}**: ${p.toConfirm.join(', ')}`).join('\n')}
@@ -1112,10 +1484,11 @@ ${PRODUCTS.map((p) => `- **${p.name}**: ${p.toConfirm.join(', ')}`).join('\n')}
 ${INDUSTRIES.map((x) => `- ${x.name}: "${plain(x.example).slice(0, 110)}…"`).join('\n')}
 - Oil cooled 60–75 KVA FAQ: 40 HP motor load → 50–60 KVA.
 - Three phase 100 KVA FAQ: ~65–70 kW connected load fits 100 KVA.
+- KVA calculator guide: the four worked examples in the table.
 
 ## Legal pages
 - [ ] Privacy policy, terms and warranty policy are plain-language starting points. Have them reviewed, and add the warranty period per model.
 `;
 writeFileSync(path.join(ROOT, 'CONTENT-CHECKLIST.md'), checklist);
 
-console.log(`Built ${pages.length + 1} pages, sitemap with ${pages.filter((p) => p.inSitemap !== false && !p.noindex).length} URLs.`);
+console.log(`Built ${pages.length + 1} pages, sitemap with ${indexed.length} URLs, plus robots.txt, llms.txt, _headers and _redirects.`);

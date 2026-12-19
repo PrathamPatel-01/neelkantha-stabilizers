@@ -1,6 +1,15 @@
 /* Neelkantha Stabilizers – site styles.
    Concept: clean corporate modern. Light surfaces, large type, soft shadows,
    brand black + gold from the logo used as accents. */
+/* Inter (SIL Open Font License), self-hosted variable font, Latin subset, weights 400–800. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(/assets/fonts/inter-latin-var.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 :root {
   interpolate-size: allow-keywords;
   --ink: #0b0b0c;
@@ -105,6 +114,9 @@ main:focus { outline: none; }
 .nav-list a[aria-current="page"]::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--gold); }
 .nav-mobile-only { display: none; }
 .header-actions { display: flex; align-items: center; gap: 14px; }
+.header-cta { white-space: nowrap; }
+@media (max-width: 1400px) and (min-width: 1181px) { .nav-list a { padding: 8px 10px; } .header-inner { gap: 16px; } }
+@media (max-width: 360px) { .header-cta { display: none; } }
 .header-phone { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: .93rem; white-space: nowrap; }
 .header-phone:hover { color: var(--gold-ink); }
 .header-phone .i { color: var(--gold-ink); }
@@ -114,8 +126,8 @@ main:focus { outline: none; }
 .nav-toggle[aria-expanded="true"] .i-open { display: none; }
 .nav-toggle[aria-expanded="true"] .i-close { display: block; }
 
-@media (max-width: 1100px) { .header-phone span { display: none; } }
-@media (max-width: 960px) {
+@media (max-width: 1400px) { .header-phone span { display: none; } }
+@media (max-width: 1180px) {
   .header-inner { gap: 12px; }
   .main-nav { margin-left: 0; }
   .header-actions { margin-left: auto; }
@@ -528,6 +540,60 @@ ul.grid { list-style: none; padding: 0; margin: 0; }
   .mobile-bar .mb-wa .i { color: var(--wa); }
   .mobile-bar .mb-quote { background: var(--ink); color: #fff; flex-direction: row; gap: 8px; font-size: .92rem; }
   .mobile-bar .mb-quote .i { color: var(--gold-hi); }
+}
+
+/* ---------- SEO audit additions: answer blocks, type links, proof grid, guides, calculator ---------- */
+.section-tight { padding: clamp(32px, 5vw, 56px) 0; }
+.answer-block { margin: 0 0 2rem; padding: 26px 28px; border-radius: var(--radius-lg); background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--gold); box-shadow: var(--shadow-sm); }
+.answer-block h2 { font-size: clamp(1.2rem, 1.05rem + .6vw, 1.5rem); margin: 0 0 .6rem; }
+.answer-block p { margin: 0; color: var(--text); }
+.answer-lead p { font-size: 1.08rem; }
+.byline { margin: 1rem 0 0; color: var(--muted); font-size: .92rem; }
+.narrow > h2 { margin-top: 2.2rem; font-size: clamp(1.4rem, 1.2rem + .8vw, 1.9rem); }
+.narrow > .table-wrap { margin-top: 1.5rem; }
+.type-links { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.type-links a { display: flex; align-items: center; gap: 14px; height: 100%; padding: 18px 20px; border-radius: var(--radius); background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow-sm); color: var(--ink); text-decoration: none; line-height: 1.35; transition: border-color .25s, transform .3s var(--ease-out); }
+.type-links a:hover { border-color: var(--gold); transform: translateY(-2px); }
+.type-links a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.type-links .i { flex: none; width: 40px; height: 40px; padding: 9px; border-radius: 12px; background: var(--gold-soft); color: var(--gold-ink); }
+.type-links strong { display: block; font-size: .98rem; }
+.type-links span { color: var(--muted); font-size: .9rem; }
+@media (max-width: 1024px) { .type-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .type-links { grid-template-columns: 1fr; } }
+.verify-grid { list-style: none; padding: 0; margin: 0; }
+.verify-grid h3 { margin: 0 0 .4rem; font-size: 1.1rem; }
+.verify-grid strong { color: var(--ink); font-weight: 600; word-break: break-all; }
+.guide-card h3, .case-card h3 { margin: 0 0 .5rem; font-size: 1.12rem; line-height: 1.35; }
+.guide-card p { color: var(--muted); margin: 0 0 1rem; }
+.case-card .facts { margin: 0 0 1rem; }
+.cmp-table tbody th { width: 26%; }
+.calc { margin: 0 0 2.5rem; padding: clamp(20px, 3vw, 32px); border-radius: var(--radius-lg); background: var(--mist); border: 1px solid var(--line); }
+.calc .h3 { margin: 0 0 1rem; }
+.calc-phase { border: 0; padding: 0; margin: 0 0 1rem; display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.calc-phase legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.calc-phase label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.calc-phase input { width: 20px; height: 20px; accent-color: var(--ink); }
+.calc-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+.calc-table th { text-align: left; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 0 6px 6px; font-weight: 700; }
+.calc-table td { padding: 4px 6px; vertical-align: middle; }
+.calc-table input, .calc-table select, .calc-settings input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: #fff; font: inherit; color: var(--text); }
+.calc-table td:nth-child(2) { width: 80px; }
+.calc-table td:nth-child(3) { width: 120px; }
+.calc-table td:nth-child(4) { width: 110px; }
+.calc-table td:last-child { width: 48px; }
+.calc-remove { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; font-size: 1.3rem; line-height: 1; cursor: pointer; color: var(--muted); }
+.calc-remove:hover { color: var(--danger); border-color: var(--danger); }
+.calc-settings { margin-top: 1.2rem; }
+.calc-result { margin-top: 1rem; padding: 20px 22px; border-radius: var(--radius); background: #fff; border: 1px solid var(--line); }
+.calc-result p { margin: 0 0 .6rem; }
+.calc-result p:last-child { margin-bottom: 0; }
+.calc-big { font-size: 1.05rem; }
+.calc-big strong { font-size: clamp(1.8rem, 1.4rem + 1.5vw, 2.4rem); color: var(--ink); letter-spacing: -.02em; margin-right: 6px; }
+@media (max-width: 640px) {
+  .calc-table thead { display: none; }
+  .calc-table tr { display: grid; grid-template-columns: 1fr 1fr 1fr 48px; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .calc-table td { padding: 0; width: auto !important; }
+  .calc-table td:first-child { grid-column: 1 / -1; }
 }
 
 /* ---------- scroll reveal (only when JS is running and motion is allowed) ---------- */
