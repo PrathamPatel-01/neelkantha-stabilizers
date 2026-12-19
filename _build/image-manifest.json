@@ -1,0 +1,250 @@
+{
+ "single-phase-servo-stabilizer-5-20-kva": {
+  "w": 1170,
+  "h": 1560,
+  "files": [
+   {
+    "file": "single-phase-servo-stabilizer-5-20-kva-480.webp",
+    "w": 480,
+    "h": 640
+   },
+   {
+    "file": "single-phase-servo-stabilizer-5-20-kva-960.webp",
+    "w": 960,
+    "h": 1280
+   },
+   {
+    "file": "single-phase-servo-stabilizer-5-20-kva-1170.webp",
+    "w": 1170,
+    "h": 1560
+   }
+  ]
+ },
+ "indoor-air-cooled-servo-stabilizer-10-50-kva": {
+  "w": 411,
+  "h": 374,
+  "files": [
+   {
+    "file": "indoor-air-cooled-servo-stabilizer-10-50-kva-411.webp",
+    "w": 411,
+    "h": 374
+   }
+  ]
+ },
+ "air-cooled-servo-stabilizer-10-50-kva-indoor-cabinet": {
+  "w": 313,
+  "h": 342,
+  "files": [
+   {
+    "file": "air-cooled-servo-stabilizer-10-50-kva-indoor-cabinet-313.webp",
+    "w": 313,
+    "h": 342
+   }
+  ]
+ },
+ "outdoor-ip65-servo-stabilizer-10-50-kva": {
+  "w": 1600,
+  "h": 1200,
+  "files": [
+   {
+    "file": "outdoor-ip65-servo-stabilizer-10-50-kva-480.webp",
+    "w": 480,
+    "h": 360
+   },
+   {
+    "file": "outdoor-ip65-servo-stabilizer-10-50-kva-960.webp",
+    "w": 960,
+    "h": 720
+   },
+   {
+    "file": "outdoor-ip65-servo-stabilizer-10-50-kva-1440.webp",
+    "w": 1440,
+    "h": 1080
+   }
+  ]
+ },
+ "air-cooled-servo-stabilizer-60-80-kva": {
+  "w": 960,
+  "h": 1280,
+  "files": [
+   {
+    "file": "air-cooled-servo-stabilizer-60-80-kva-480.webp",
+    "w": 480,
+    "h": 640
+   },
+   {
+    "file": "air-cooled-servo-stabilizer-60-80-kva-960.webp",
+    "w": 960,
+    "h": 1280
+   }
+  ]
+ },
+ "three-phase-servo-stabilizer-100-kva": {
+  "w": 1166,
+  "h": 874,
+  "files": [
+   {
+    "file": "three-phase-servo-stabilizer-100-kva-480.webp",
+    "w": 480,
+    "h": 360
+   },
+   {
+    "file": "three-phase-servo-stabilizer-100-kva-960.webp",
+    "w": 960,
+    "h": 720
+   },
+   {
+    "file": "three-phase-servo-stabilizer-100-kva-1166.webp",
+    "w": 1166,
+    "h": 874
+   }
+  ]
+ },
+ "oil-cooled-servo-stabilizer-60-75-kva": {
+  "w": 1280,
+  "h": 720,
+  "files": [
+   {
+    "file": "oil-cooled-servo-stabilizer-60-75-kva-480.webp",
+    "w": 480,
+    "h": 270
+   },
+   {
+    "file": "oil-cooled-servo-stabilizer-60-75-kva-960.webp",
+    "w": 960,
+    "h": 540
+   },
+   {
+    "file": "oil-cooled-servo-stabilizer-60-75-kva-1280.webp",
+    "w": 1280,
+    "h": 720
+   }
+  ]
+ },
+ "oil-cooled-servo-stabilizer-100-150-kva": {
+  "w": 1280,
+  "h": 720,
+  "files": [
+   {
+    "file": "oil-cooled-servo-stabilizer-100-150-kva-480.webp",
+    "w": 480,
+    "h": 270
+   },
+   {
+    "file": "oil-cooled-servo-stabilizer-100-150-kva-960.webp",
+    "w": 960,
+    "h": 540
+   },
+   {
+    "file": "oil-cooled-servo-stabilizer-100-150-kva-1280.webp",
+    "w": 1280,
+    "h": 720
+   }
+  ]
+ },
+ "oil-cooled-servo-stabilizer-125-kva": {
+  "w": 1166,
+  "h": 874,
+  "files": [
+   {
+    "file": "oil-cooled-servo-stabilizer-125-kva-480.webp",
+    "w": 480,
+    "h": 360
+   },
+   {
+    "file": "oil-cooled-servo-stabilizer-125-kva-960.webp",
+    "w": 960,
+    "h": 720
+   },
+   {
+    "file": "oil-cooled-servo-stabilizer-125-kva-1166.webp",
+    "w": 1166,
+    "h": 874
+   }
+  ]
+ },
+ "oil-cooled-servo-stabilizer-200-500-kva": {
+  "w": 1600,
+  "h": 1200,
+  "files": [
+   {
+    "file": "oil-cooled-servo-stabilizer-200-500-kva-480.webp",
+    "w": 480,
+    "h": 360
+   },
+   {
+    "file": "oil-cooled-servo-stabilizer-200-500-kva-960.webp",
+    "w": 960,
+    "h": 720
+   },
+   {
+    "file": "oil-cooled-servo-stabilizer-200-500-kva-1440.webp",
+    "w": 1440,
+    "h": 1080
+   }
+  ]
+ },
+ "auto-transformer": {
+  "w": 1200,
+  "h": 1600,
+  "files": [
+   {
+    "file": "auto-transformer-480.webp",
+    "w": 480,
+    "h": 640
+   },
+   {
+    "file": "auto-transformer-960.webp",
+    "w": 960,
+    "h": 1280
+   },
+   {
+    "file": "auto-transformer-1200.webp",
+    "w": 1200,
+    "h": 1600
+   }
+  ]
+ },
+ "isolation-transformer": {
+  "w": 1600,
+  "h": 1066,
+  "files": [
+   {
+    "file": "isolation-transformer-480.webp",
+    "w": 480,
+    "h": 320
+   },
+   {
+    "file": "isolation-transformer-960.webp",
+    "w": 960,
+    "h": 640
+   },
+   {
+    "file": "isolation-transformer-1440.webp",
+    "w": 1440,
+    "h": 959
+   }
+  ]
+ },
+ "isolation-transformer-125-kva-415v-208v": {
+  "w": 1170,
+  "h": 1560,
+  "files": [
+   {
+    "file": "isolation-transformer-125-kva-415v-208v-480.webp",
+    "w": 480,
+    "h": 640
+   },
+   {
+    "file": "isolation-transformer-125-kva-415v-208v-960.webp",
+    "w": 960,
+    "h": 1280
+   },
+   {
+    "file": "isolation-transformer-125-kva-415v-208v-1170.webp",
+    "w": 1170,
+    "h": 1560
+   }
+  ]
+ }
+}
