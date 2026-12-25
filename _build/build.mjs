@@ -9,11 +9,59 @@ import { SITE, FAQ, PRODUCTS, SERVICES, INDUSTRIES, INDUSTRY_CARDS, TESTIMONIALS
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST = JSON.parse(readFileSync(path.join(ROOT, '_build/image-manifest.json'), 'utf8'));
 const BUILD_DATE = new Date().toISOString().slice(0, 10);
+// Date the page copy last changed: shown as "Updated" on guides and "Last updated" on legal pages. Change it when you edit text.
+const CONTENT_UPDATED = '2026-12-25';
+const CONTENT_UPDATED_LABEL = new Date(`${CONTENT_UPDATED}T12:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 const YEAR = new Date().getFullYear();
 const ASSET_V = Date.now().toString(36);
+// Chrome/Edge start loading an internal page when the visitor hovers or presses its link,
+// so the click opens it at once. Browsers without support ignore this. Never the thank-you page.
+const SPECULATION = {
+  prerender: [{
+    where: { and: [
+      { href_matches: '/*' },
+      { not: { href_matches: '/thank-you/*' } },
+      { not: { selector_matches: '[rel~="nofollow"], [target="_blank"], [download]' } },
+    ] },
+    eagerness: 'moderate',
+  }],
+};
+// Runs inline right after the loader markup, before the page content:
+// - moving between our own pages: hide the loader at once;
+// - otherwise: while the loader shows, the browser's jump back to the old scroll position on reload
+//   is instant (no smooth scroll sliding behind the glass), and wheel/touch/keys cannot scroll the page.
+//   site.js calls nsUnlockInput() when it hides the loader; the scroll style returns after the load event.
+const LOADER_JS = `(function(){var d=document,h=d.documentElement,l=d.getElementById('ns-loader');
+try{var n=performance.getEntriesByType('navigation')[0];if((!n||n.type!=='reload')&&d.referrer&&d.referrer.indexOf(location.origin+'/')===0){l.classList.add('is-hidden');return}}catch(e){}
+h.classList.add('ns-loading');
+var K={32:1,33:1,34:1,35:1,36:1,37:1,38:1,39:1,40:1},o={passive:false},T=['wheel','touchmove','keydown'];
+function stop(e){if(e.type!=='keydown'||K[e.keyCode])e.preventDefault()}
+T.forEach(function(t){addEventListener(t,stop,o)});
+window.nsUnlockInput=function(){T.forEach(function(t){removeEventListener(t,stop,o)})};
+function done(){setTimeout(function(){h.classList.remove('ns-loading')},150)}
+if(d.readyState==='complete')done();else addEventListener('load',done);
+setTimeout(function(){window.nsUnlockInput();h.classList.remove('ns-loading')},5000)})();`;
+// Brand loader: shown when a visitor arrives from outside the site or reloads, never when moving
+// between our own pages (those fade in place). site.js hides it; CSS hides it anyway after a few
+// seconds in case site.js fails to load.
+const LOADER = `<div class="ns-loader-screen" id="ns-loader" role="status" aria-label="Loading">
+  <div class="ns-loader" aria-hidden="true">
+    <div class="ns-ring-outer"></div>
+    <div class="ns-ring-inner"></div>
+    <div class="ns-core"><svg class="ns-bolt" viewBox="0 0 24 24" focusable="false"><path d="M13.5 2 4.5 13h6.5l-1 9 9.5-11h-6.5l.5-9z"/></svg></div>
+  </div>
+  <div class="ns-text" aria-hidden="true">
+    <p class="ns-brand">Neelkantha</p>
+    <p class="ns-sub">servo stabilizer</p>
+  </div>
+  <p class="ns-status" aria-hidden="true">Powering steady voltage</p>
+</div>
+<script>${LOADER_JS}</script>`;
 
 // ---------- helpers ----------
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// Shown email: on a narrow screen it may wrap only after the @, never in the middle of a word.
+const mailText = (e) => esc(e).replace('@', '@<wbr>');
 const plain = (html) => String(html).replace(/<[^>]+>/g, '');
 const abs = (p) => SITE.origin + p;
 const productBy = (slug) => {
@@ -25,11 +73,16 @@ const productUrl = (p) => (p.group === 'servo' ? `/servo-voltage-stabilizer/${p.
 const industryBy = (slug) => INDUSTRIES.find((x) => x.slug === slug);
 const waLink = (text) => `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(text)}`;
 
+const HANDSET = 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z';
 const ICONS = {
-  phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
-  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
-  pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
-  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  // Handset with two signal waves.
+  phone: `<path d="${HANDSET}"/><path d="M15.05 5A5 5 0 0 1 19 8.95M15.05 1A9 9 0 0 1 23 8.94"/>`,
+  // WhatsApp mark, drawn for this site: a line speech bubble with a solid handset inside.
+  whatsapp: `<path d="M7.2 18.5A8.5 8.5 0 1 0 5 16.3L3.3 20.4z"/><path d="${HANDSET}" transform="translate(6.72 6.22) scale(.44)" fill="currentColor" stroke="none"/>`,
+  // mail, pin, clock and truck: the owner's icon set, redrawn on this 24 grid at the site line weight.
+  mail: '<rect x="2.2" y="5" width="19.6" height="13.4" rx="1.7"/><path d="M3.2 5.8 12 13.6l8.8-7.8M3 17.4l5.8-6.7M21 17.4l-5.8-6.7"/>',
+  pin: '<path d="M12 22.41C8.27 16.67 4.5 13.66 4.24 9.92A7.78 7.78 0 1 1 19.76 9.92C19.5 13.66 15.73 16.67 12 22.41Z"/><circle cx="12" cy="9.32" r="2.8"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 7v5.25l3.26 2.29"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   arrow: '<path d="M5 12h14M12 5l7 7-7 7"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
@@ -37,7 +90,7 @@ const ICONS = {
   chevron: '<path d="m6 9 6 6 6-6"/>',
   zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
-  truck: '<path d="M1 3h15v13H1zM16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+  truck: '<path d="M15.69 16.75V6.27a1 1 0 0 0-1-1H2a1 1 0 0 0-1 1V16a.75.75 0 0 0 .75.75h1.21M7.36 16.75h9.86M21.62 16.75h.62a.75.75 0 0 0 .75-.75v-2.18q0-1-.5-1.86l-2.01-3.45q-.5-.86-1.5-.86h-3.29M17.6 7.65v4.75h5.1"/><circle cx="5.16" cy="16.75" r="2.2"/><circle cx="19.42" cy="16.75" r="2.2"/>',
   tool: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
   layers: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
   cpu: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>',
@@ -49,12 +102,45 @@ const ICONS = {
   activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
   award: '<circle cx="12" cy="8" r="7"/><path d="M8.2 13.9 7 23l5-3 5 3-1.2-9.1"/>',
   chat: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
-  instagram: '<rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37zM17.5 6.5h.01"/>',
+  instagram: '<rect x="1.5" y="1.5" width="21" height="21" rx="6"/><circle cx="12" cy="12" r="5"/><circle cx="18.5" cy="5.5" r="1.4" fill="currentColor" stroke="none"/>',
+  // LinkedIn "in" mark, drawn as a line icon to sit next to Instagram.
+  linkedin: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5.5 1h13A4.5 4.5 0 0 1 23 5.5v13a4.5 4.5 0 0 1-4.5 4.5h-13A4.5 4.5 0 0 1 1 18.5v-13A4.5 4.5 0 0 1 5.5 1zM5.67 8.16a1.66 1.66 0 1 0 3.32 0a1.66 1.66 0 1 0-3.32 0zM5.67 11.07h3.32v8.3H5.67zM10.86 19.37V11.07h2.94v1.23C14.4 11.3 15.5 10.85 16.8 10.85c1.9 0 2.78 1.25 2.78 3.55v4.97h-3.11V14.9c0-1-.37-1.55-1.22-1.55s-1.28.6-1.28 1.55v4.47z"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
   play: '<path d="M7 4v16l13-8z"/>',
   gauge: '<path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+  // Owner-supplied line icons (industries, trust block, product types, factory) and matching icons drawn in the same style, on this 24 grid. Drawn for a 1.5 stroke.
+  'ind-cnc': '<path d="M3.6 2.4V4.4H14V2.4M5.4 4.4V7.9H12.2V4.4M6.9 7.9V9.6L8.8 11.8 10.7 9.6V7.9M8.8 11.8V16.4M5.2 14.9 6.5 16.2M12.4 14.9 11.1 16.2"/><path d="M2.3 17.7H6.8L7.6 19.2H10L10.8 17.7H21.2V22H2.3Z"/><path d="M16.36 8.67L16.58 7.48 18.22 7.48 18.44 8.67 18.8 8.82 19.8 8.14 20.96 9.3 20.28 10.3 20.43 10.66 21.62 10.88 21.62 12.52 20.43 12.74 20.28 13.1 20.96 14.1 19.8 15.26 18.8 14.58 18.44 14.73 18.22 15.92 16.58 15.92 16.36 14.73 16 14.58 15 15.26 13.84 14.1 14.52 13.1 14.37 12.74 13.18 12.52 13.18 10.88 14.37 10.66 14.52 10.3 13.84 9.3 15 8.14 16 8.82Z"/><circle cx="17.4" cy="11.7" r="1.4"/>',
+  'ind-textile': '<path d="M3.4 4.8H12.2L13.2 19.6H2.3Z"/><rect x="5.8" y="2.2" width="4.7" height="2.6" rx=".8"/><rect x="5.8" y="19.6" width="4.7" height="2.4" rx=".8"/><path d="M3.2 8.2 12.4 6.4M2.9 12.6 12.7 9.4M2.6 17 13 13.2M3.1 9.7 9.4 13.3M2.8 14.1 7 17.1"/><path d="M13.1 15C15.5 14.8 15.2 11.2 15.5 8.6C15.9 5.9 17.4 4.6 18.9 4.8C20.7 5.1 21.4 7.6 20.6 9.8C19.6 12.6 17.6 14.1 17.8 16.7C17.9 18.2 18.6 19.1 19.6 19.7M18 8.3 19.3 2.3"/>',
+  'ind-plastic': '<path d="M4.9 2.2H13.9V4.4H4.9ZM4.9 4.4 7.9 9.6H10.9L13.9 4.4M8.1 9.6V11.4L9.4 12.9 10.7 11.4V9.6"/><path d="M2.2 10.5H5.1V21.8H2.2ZM5.1 12.8H8.2L9.4 15.6 8.2 18.6H5.1"/><path d="M9.4 15.6 12.6 12.4 14.4 10.5H21.8V21.8H14.4L12.6 18.8 9.4 15.6M21.8 14.2H16.6L15.2 15.8 16.6 17.4H21.8"/>',
+  'ind-pharma': '<path d="M5.6 4.4C5.6 5.6 3 6 3 8V20.2Q3 21.6 4.4 21.6H11.2M14.3 13.8V8C14.3 6 12.4 5.6 12.4 4.4M3 9.9H14.3M3 18H11.2M8.7 12.1V15.6M6.9 13.9H10.5"/><rect x="4.4" y="2" width="9.4" height="2.4" rx=".8"/><g transform="rotate(-45 17.4 17.4)"><rect x="12.9" y="15.2" width="9" height="4.4" rx="2.2"/><path d="M17.4 15.2V19.6"/></g>',
+  'ind-ceramic': '<path d="M12 2.4 21.6 7.2 12 12 2.4 7.2ZM7.2 4.8 16.8 9.6M16.8 4.8 7.2 9.6"/><path d="M6.8 9.4 2.4 11.6 12 16.4 21.6 11.6 17.2 9.4M7.2 14 12 11.8 16.8 14"/><path d="M6.8 13.8 2.4 16 12 20.8 21.6 16 17.2 13.8M5.6 16.6 7.4 15.7M7.2 17.8 9.6 16.6"/>',
+  'ind-agro': '<path d="M7.4 21.6V6.6M7.4 2.2C9 3.8 9 6 7.4 7.6 5.8 6 5.8 3.8 7.4 2.2Z"/><path d="M7.4 10.6C5 10.6 2.8 9 2.8 6.6 5 6.6 7 8.2 7.4 10.6ZM7.4 10.6C9.8 10.6 12 9 12 6.6 9.8 6.6 7.8 8.2 7.4 10.6Z"/><path d="M7.4 14.6C5 14.6 2.8 13 2.8 10.6 5 10.6 7 12.2 7.4 14.6ZM7.4 18.4C5 18.4 2.8 16.8 2.8 14.4 5 14.4 7 16 7.4 18.4ZM7.4 14.6C9 14.4 10.2 13.4 10.8 12"/><path d="M16.4 11.6V21.2M12.2 14 20.6 18.8M12.2 18.8 20.6 14M15.2 12.4 16.4 13.4 17.6 12.4M15.2 20.4 16.4 19.4 17.6 20.4M12.6 15.8 14.1 15.2 13.8 13.7M20.2 17 18.7 17.6 19 19.1M12.6 17 14.1 17.6 13.8 19.1M20.2 15.8 18.7 15.2 19 13.7"/>',
+  'ind-lift': '<path d="M2.3 21.7H17.3M4.2 21.7V4.6H15.6V21.7M6.1 4.6V2.4H13.6V4.6M7.1 21.7V16.3H12.6V21.7M9.85 16.3V21.7"/><path d="M6.6 7.2H7.6M9.35 7.2H10.35M12.1 7.2H13.1M6.6 9.6H7.6M9.35 9.6H10.35M12.1 9.6H13.1M6.6 12H7.6M9.35 12H10.35M12.1 12H13.1"/><path d="M20 7V10.8M18.3 8.7 20 7 21.7 8.7M20 13.2V17M18.3 15.3 20 17 21.7 15.3"/>',
+  'ind-hospital': '<path d="M9.1 2.2H14.9Q16.1 2.2 16.1 3.4V7.9H20.6Q21.8 7.9 21.8 9.1V14.9Q21.8 16.1 20.6 16.1H16.1V20.6Q16.1 21.8 14.9 21.8H9.1Q7.9 21.8 7.9 20.6V16.1H3.4Q2.2 16.1 2.2 14.9V9.1Q2.2 7.9 3.4 7.9H7.9V3.4Q7.9 2.2 9.1 2.2Z"/><path d="M5.5 12H9.1L10.5 8.8 13 15.2 14.5 11.2 15.4 12H18.6"/>',
+  'reg': '<path d="M12 2.2C9.7 3.9 6.9 4.9 4.2 5.1Q3.5 5.2 3.5 5.9C3.4 13.9 6.4 18.9 12 21.8 17.6 18.9 20.6 13.9 20.5 5.9Q20.5 5.2 19.8 5.1C17.1 4.9 14.3 3.9 12 2.2Z"/><path d="M12 4.9C10.1 6.1 8.1 6.9 6.1 7.2V7.8C6.2 12.9 8.3 16.6 12 18.9 15.7 16.6 17.8 12.9 17.9 7.8V7.2C15.9 6.9 13.9 6.1 12 4.9ZM12 4.9V18.9"/>',
+  'visit': '<path d="M12 20.8L6.45 13.56A7 7 0 1 1 17.55 13.56Z"/><circle cx="12" cy="9.3" r="3.4"/><path d="M8.6 21.7H15.4"/>',
+  'reviews': '<path d="M4 2.8H20Q21.8 2.8 21.8 4.6V15.8Q21.8 17.6 20 17.6H10.1L6.4 21.2V17.6H4Q2.2 17.6 2.2 15.8V4.6Q2.2 2.8 4 2.8Z"/><path d="M6.9 6.1L7.48 7.4 8.9 7.55 7.84 8.5 8.13 9.9 6.9 9.19 5.67 9.9 5.96 8.5 4.9 7.55 6.32 7.4Z"/><path d="M12 5.7L12.64 7.13 14.19 7.29 13.03 8.33 13.35 9.86 12 9.08 10.65 9.86 10.97 8.33 9.81 7.29 11.36 7.13Z"/><path d="M17.1 6.1L17.68 7.4 19.1 7.55 18.04 8.5 18.33 9.9 17.1 9.19 15.87 9.9 16.16 8.5 15.1 7.55 16.52 7.4Z"/><path d="M5.3 12.4H7.2M9.4 12.4H18.7M5.3 14.6H13.8"/>',
+  'units': '<path d="M10.47 3.5L11.03 2.27 12.97 2.27 13.53 3.5 14.62 2.71 16.31 3.68 16.17 5.03 17.52 4.89 18.49 6.58 17.7 7.67 18.93 8.23 18.93 10.17 17.7 10.73 18.49 11.82 17.52 13.51 16.17 13.37 16.31 14.72 14.62 15.69 13.53 14.9 12.97 16.13 11.03 16.13 10.47 14.9 9.38 15.69 7.69 14.72 7.83 13.37 6.48 13.51 5.51 11.82 6.3 10.73 5.07 10.17 5.07 8.23 6.3 7.67 5.51 6.58 6.48 4.89 7.83 5.03 7.69 3.68 9.38 2.71Z"/><circle cx="12" cy="9.2" r="4.3"/><circle cx="12" cy="9.2" r="2.1"/><path d="M7.6 14.6 4.9 20.2 8.1 19.8 9.3 21.8 11.2 16.9M16.4 14.6 19.1 20.2 15.9 19.8 14.7 21.8 12.8 16.9"/>',
+  'tested': '<circle cx="12" cy="12" r="9.7"/><path d="M7.6 16.4A6.1 6.1 0 0 1 11.1 6M12.9 6A6.1 6.1 0 0 1 14.9 6.7M17.4 9.2A6.1 6.1 0 0 1 16.4 16.4"/><path d="M12 4.4V6M4.4 12H6M18 12H19.6M6.6 6.6 7.7 7.7M17.4 6.6 16.3 7.7M6.6 17.4 7.7 16.3M17.4 17.4 16.3 16.3"/><circle cx="12" cy="12" r="1.6"/><path d="M13.2 10.9 17.4 6.6"/>',
+  'oil': '<path d="M12 2.2L6.15 10.03A7.3 7.3 0 1 0 17.85 10.03Z"/><path d="M7.6 14.6C7.8 12.2 8.9 9.9 10.7 7.9"/>',
+  'air': '<path d="M9.8 14V4.4A2.2 2.2 0 0 1 14.2 4.4V14A4.4 4.4 0 1 1 9.8 14Z"/><path d="M12 7.6V15.6M10.6 15.9A2.1 2.1 0 1 0 13.5 16.2"/><path d="M9.8 5.8H10.8M9.8 8.2H10.8M9.8 10.6H10.8M13.2 5.8H14.2M13.2 8.2H14.2M13.2 10.6H14.2"/>',
+  'three': '<path d="M13.8 2.4 5 13.6H11.6L10.3 21.6 19.1 10.4H12.6Z"/>',
+  'single': '<rect x="2.2" y="2.2" width="19.6" height="19.6" rx="1.8"/><rect x="4.8" y="4.8" width="14.4" height="14.4" rx=".9"/><circle cx="8.3" cy="8.4" r="1.4"/><circle cx="15.7" cy="8.4" r="1.4"/><path d="M12 12.4V17M9.7 14.7H14.3"/>',
+  'factory': '<path d="M12.1 10.6L9.59 7.11A3.1 3.1 0 1 1 14.61 7.11Z"/><circle cx="12.1" cy="5.3" r="1.3"/><path d="M1.4 21.8H22.6M2.4 21.8V14.6L7.3 12.2V14.6L11.6 12.2V14.6L16 12.2V21.8M16 15.2H21.6V21.8M17.5 15.2 18 8.2H20L20.5 15.2M18 9.8H20"/><path d="M3.8 16.6H6.4V17.8H3.8ZM7.9 16.6H10.5V17.8H7.9ZM11.9 16.6H14.5V17.8H11.9ZM6.1 18.8H12.4M6.7 18.8V21.8M11.8 18.8V21.8M6.7 20.3H11.8M17.4 16.8H20.2V19.8H17.4ZM18.8 16.8V19.8"/>',
+  'verified': '<path d="M9.67 3.31Q12 0 14.33 3.31Q18 1.61 18.36 5.64Q22.39 6 20.69 9.67Q24 12 20.69 14.33Q22.39 18 18.36 18.36Q18 22.39 14.33 20.69Q12 24 9.67 20.69Q6 22.39 5.64 18.36Q1.61 18 3.31 14.33Q0 12 3.31 9.67Q1.61 6 5.64 5.64Q6 1.61 9.67 3.31Z"/><circle cx="12" cy="12" r="6.4"/><path d="M9 12.1 11.1 14.2 15.1 10.1"/>',
+  'stack': '<rect x="5" y="3" width="14" height="4" rx=".8"/><path d="M10.6 4.3H13.4V5.7H10.6ZM7.4 4.4H9M7.4 5.6H9M16.4 5H16.4"/><rect x="5" y="8" width="14" height="4" rx=".8"/><path d="M10.6 9.3H13.4V10.7H10.6ZM7.4 9.4H9M7.4 10.6H9M16.4 10H16.4"/><rect x="5" y="13" width="14" height="4" rx=".8"/><path d="M10.6 14.3H13.4V15.7H10.6ZM7.4 14.4H9M7.4 15.6H9M16.4 15H16.4"/><path d="M3.4 7.4Q1.6 12 3.4 16.6M20.6 7.4Q22.4 12 20.6 16.6M8.2 17 7 21.4 8.7 20.8 9.7 22 10.8 17M15.8 17 17 21.4 15.3 20.8 14.3 22 13.2 17"/>',
+  'precision': '<rect x="2.2" y="4.6" width="19.6" height="14.8" rx="2"/><path d="M5 12C5.9 8.6 7.3 8.6 8.2 12S10.5 15.4 11.4 12C12 10.6 12.7 10.8 13.3 12H19M5 16.6H7M17 16.6H19"/>',
+  'blueprint': '<path d="M4.4 2.2H13.4Q14.6 2.2 14.6 3.4V20.6Q14.6 21.8 13.4 21.8H4.4Q3.2 21.8 3.2 20.6V3.4Q3.2 2.2 4.4 2.2Z"/><path d="M5.8 5.6H12V13.8H5.8ZM7.2 7.2H10.6V9.4H7.2ZM5.8 16.8H12M5.8 19H9.6"/><path d="M17.6 4.4H20.6V17.4L19.1 20.2 17.6 17.4ZM17.6 7H20.6"/>',
+  'install': '<g transform="rotate(-45 12 12)"><path d="M10.5 1.7V4.4H13.5V1.7A3.62 3.62 0 1 1 10.5 1.7ZM11 8.6V20.8A1 1 0 0 0 13 20.8V8.6"/></g><g transform="rotate(45 12 12)"><path d="M12 12.2V3.4M10.9 3.4H13.1M10.5 12.2H13.5V13.4M10.6 13.4H13.4Q13.8 13.4 13.8 13.8V20.6Q13.8 21.8 12.6 21.8H11.4Q10.2 21.8 10.2 20.6V13.8Q10.2 13.4 10.6 13.4ZM12 15.4V19.6"/></g>',
+  'amc': '<rect x="2.6" y="4.4" width="18.8" height="16.8" rx="1.8"/><path d="M7.6 2.4V6.4M16.4 2.4V6.4M2.6 9.4H21.4M8.8 15.2 11 17.4 15.4 12.8"/>',
+  'local': '<path d="M15.32 21.28V11.84a0.9 0.9 0 0 0 -0.9 -0.9H3a0.9 0.9 0 0 0 -0.9 0.9V20.6a0.68 0.68 0 0 0 0.68 0.68h1.09M7.82 21.28h8.87M20.66 21.28h0.56a0.68 0.68 0 0 0 0.68 -0.68v-1.96q0 -0.9 -0.45 -1.67l-1.81 -3.11q-0.45 -0.77 -1.35 -0.77h-2.96M17.04 13.09v4.28h4.59"/><circle cx="5.84" cy="21.28" r="1.98"/><circle cx="18.68" cy="21.28" r="1.98"/><path d="M8.3 9.6L6.08 5.95A2.6 2.6 0 1 1 10.52 5.95Z"/><circle cx="8.3" cy="4.6" r=".9"/>',
+  'calc': '<rect x="5" y="2.2" width="14" height="19.6" rx="1.8"/><rect x="7.6" y="4.8" width="8.8" height="3.8" rx=".6"/><path d="M8.6 12.2h0M12 12.2h0M15.4 12.2h0M8.6 15.6h0M12 15.6h0M15.4 15.6h0M8.6 19h0M12 19h0M15.4 19h0"/>',
+  'guide': '<path d="M14 2.2H6.2A1.6 1.6 0 0 0 4.6 3.8V20.2A1.6 1.6 0 0 0 6.2 21.8H17.8A1.6 1.6 0 0 0 19.4 20.2V7.6ZM14 2.2V7.6H19.4M8 11.6H16M8 14.8H16M8 18H12.6"/>',
+  'warn': '<path d="M10.7 4.2Q12 2 13.3 4.2L21 17.6Q22.2 19.8 19.7 19.8H4.3Q1.8 19.8 3 17.6ZM12 9V13.6M12 16.6h0"/>',
+  'wave': '<path d="M2 12C3.6 5.6 5.6 5.6 7 12S10.4 18.4 12 12 15.4 5.6 17 12 20.4 18.4 22 12"/>',
 };
-const icon = (name, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
+const ART = new Set(['ind-cnc', 'ind-textile', 'ind-plastic', 'ind-pharma', 'ind-ceramic', 'ind-agro', 'ind-lift', 'ind-hospital', 'reg', 'visit', 'reviews', 'units', 'tested', 'oil', 'air', 'three', 'single', 'factory', 'verified', 'stack', 'precision', 'blueprint', 'install', 'amc', 'local', 'calc', 'guide', 'warn', 'wave']);
+const icon = (name, cls = 'i') => `<svg class="${cls}${name === 'whatsapp' ? ' i-wa' : ART.has(name) ? ' i-art' : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`;
 
 function img(slug, alt, { sizes = '(min-width: 1024px) 560px, 100vw', eager = false, cls = '' } = {}) {
   const m = MANIFEST[slug];
@@ -71,6 +157,7 @@ function img(slug, alt, { sizes = '(min-width: 1024px) 560px, 100vw', eager = fa
 const ORG_ID = `${SITE.origin}/#organization`;
 const SITE_ID = `${SITE.origin}/#website`;
 const LOGO = { w: 512, h: 512, path: '/assets/img/neelkantha-stabilizers-logo.jpg' };
+const NO_PHOTO = 'photo-on-request'; // placeholder image for products without a photo
 const OG_DEFAULT = { path: '/assets/img/og-servo-voltage-stabilizer.jpg', w: 1200, h: 630 };
 const orgGraph = () => ({
   '@context': 'https://schema.org',
@@ -90,7 +177,7 @@ const orgGraph = () => ({
       foundingDate: SITE.founded,
       founder: { '@type': 'Person', name: SITE.founder.name, jobTitle: SITE.founder.role },
       taxID: SITE.gst,
-      contactPoint: SITE.phones.map((ph) => ({ '@type': 'ContactPoint', telephone: ph.schema, contactType: 'sales', areaServed: 'IN', availableLanguage: ['en', 'hi', 'gu'] })),
+      contactPoint: SITE.phones.map((ph) => ({ '@type': 'ContactPoint', telephone: ph.schema, contactType: 'sales', areaServed: 'IN' })),
       address: { '@type': 'PostalAddress', streetAddress: SITE.address.street, addressLocality: SITE.address.city, addressRegion: SITE.address.region, postalCode: SITE.address.postcode, addressCountry: 'IN' },
       geo: { '@type': 'GeoCoordinates', latitude: SITE.geo.lat, longitude: SITE.geo.lng },
       hasMap: SITE.mapsCid,
@@ -101,7 +188,7 @@ const orgGraph = () => ({
         { '@type': 'Country', name: 'India' },
       ],
       knowsAbout: ['Servo voltage stabilizers', 'Oil cooled servo stabilizers', 'Air cooled servo stabilizers', 'Isolation transformers', 'Auto transformers', 'Stabilizer installation and AMC'],
-      sameAs: [SITE.instagram, SITE.mapsCid, ...SITE.profiles],
+      sameAs: [SITE.instagram, SITE.linkedin, SITE.mapsCid, ...SITE.profiles],
     },
   ],
 });
@@ -116,7 +203,7 @@ const productNode = (p) => ({
   name: p.name,
   url: abs(productUrl(p)),
   description: plain(p.intro),
-  image: [p.image, ...(p.gallery || []).map((g) => g[0])].map((s) => abs(`/assets/img/${MANIFEST[s].files.at(-1).file}`)),
+  ...(() => { const imgs = [p.image, ...(p.gallery || []).map((g) => g[0])].filter((s) => s !== NO_PHOTO); return imgs.length ? { image: imgs.map((s) => abs(`/assets/img/${MANIFEST[s].files.at(-1).file}`)) } : {}; })(),
   brand: { '@type': 'Brand', name: SITE.name },
   manufacturer: { '@id': ORG_ID },
   category: p.group === 'servo' ? 'Servo Voltage Stabilizer' : 'Transformer',
@@ -150,7 +237,7 @@ const articleSchema = (g, url) => ({
   image: abs(OG_DEFAULT.path),
   inLanguage: 'en-IN',
   datePublished: GUIDES_PUBLISHED,
-  dateModified: BUILD_DATE,
+  dateModified: CONTENT_UPDATED,
   author: { '@id': ORG_ID },
   publisher: { '@id': ORG_ID },
 });
@@ -176,7 +263,7 @@ function header(current) {
 <header class="site-header" id="top">
   <div class="container header-inner">
     <a class="brand" href="/" aria-label="${SITE.name}, home">
-      <img src="/assets/img/logo-wide.webp" width="99" height="44" alt="">
+      <img class="brand-mark" src="/assets/img/logo-mark.webp" width="59" height="44" alt="">
       <span class="brand-text">Neelkantha <span>Stabilizers</span></span>
     </a>
     <nav class="main-nav" aria-label="Main">
@@ -205,13 +292,13 @@ function footer() {
   return `<footer class="site-footer">
   <div class="container footer-grid">
     <div class="footer-brand">
-      <a class="brand" href="/"><img src="/assets/img/logo-wide.webp" width="99" height="44" alt=""><span class="brand-text">Neelkantha <span>Stabilizers</span></span></a>
+      <a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo-mark.webp" width="59" height="44" alt=""><span class="brand-text">Neelkantha <span>Stabilizers</span></span></a>
       <p>Servo voltage stabilizer manufacturer in Odhav, Ahmedabad. Air and oil cooled stabilizers from 5 to 500 KVA, auto and isolation transformers, installation and AMC.</p>
       <address>
         <a href="${SITE.maps}" rel="noopener" target="_blank">${icon('pin')}<span>${SITE.address.line1}, ${SITE.address.line2}, ${SITE.address.city}, ${SITE.address.region} ${SITE.address.postcode}</span></a>
         <a href="tel:${SITE.phones[0].tel}">${icon('phone')}<span>${SITE.phones[0].label}</span></a>
         <a href="tel:${SITE.phones[1].tel}">${icon('phone')}<span>${SITE.phones[1].label}</span></a>
-        <a href="mailto:${SITE.emails[0]}">${icon('mail')}<span>${SITE.emails[0]}</span></a>
+        <a href="mailto:${SITE.emails[0]}">${icon('mail')}<span>${mailText(SITE.emails[0])}</span></a>
         <span class="footer-hours">${icon('clock')}<span>${SITE.hours}</span></span>
       </address>
     </div>
@@ -230,7 +317,10 @@ function footer() {
     <div>
       <h2 class="footer-h">Company</h2>
       <ul>${li('/about/', 'About us')}${li('/faq/', 'FAQs')}${li('/contact/', 'Contact')}${li('/locations/ahmedabad/', 'Stabilizers in Ahmedabad')}${li(SITE.mapsCid, 'Google reviews')}${li('/privacy-policy/', 'Privacy policy')}${li('/terms/', 'Terms and conditions')}${li('/warranty-policy/', 'Warranty policy')}</ul>
-      <a class="footer-social" href="${SITE.instagram}" rel="noopener" target="_blank">${icon('instagram')}<span>Instagram</span></a>
+      <div class="footer-socials">
+        <a class="footer-social" href="${SITE.instagram}" rel="noopener" target="_blank">${icon('instagram')}<span>Instagram</span></a>
+        <a class="footer-social" href="${SITE.linkedin}" rel="noopener" target="_blank">${icon('linkedin')}<span>LinkedIn</span></a>
+      </div>
     </div>
   </div>
   <div class="container footer-bottom">
@@ -240,10 +330,10 @@ function footer() {
 </footer>
 <div class="mobile-bar" aria-label="Quick contact">
   <a href="tel:${SITE.phones[0].tel}">${icon('phone')}<span>Call</span></a>
-  <a href="${waLink('Hi Neelkantha Stabilizers, I need a stabilizer quote.')}" target="_blank" rel="noopener" class="mb-wa">${icon('chat')}<span>WhatsApp</span></a>
-  <a href="/contact/#quote" class="mb-quote">${icon('zap')}<span>Quote</span></a>
+  <a href="${waLink('Hi Neelkantha Stabilizers, I need a stabilizer quote.')}" target="_blank" rel="noopener" class="mb-wa">${icon('whatsapp')}<span>WhatsApp</span></a>
+  <a href="/contact/#quote" class="mb-quote">${icon('three')}<span>Quote</span></a>
 </div>
-<a class="wa-float" href="${waLink('Hi Neelkantha Stabilizers, I need a stabilizer quote.')}" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">${icon('chat')}</a>`;
+<a class="wa-float" href="${waLink('Hi Neelkantha Stabilizers, I need a stabilizer quote.')}" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp">${icon('whatsapp')}</a>`;
 }
 
 const INTEREST_OPTIONS = [
@@ -263,11 +353,11 @@ function quoteForm({ interest = '', heading = 'Get a servo stabilizer quote', in
     <div class="quote-copy">
       <p class="eyebrow">Free consultation · No obligation</p>
       <h2 id="quote-h">${heading}</h2>
-      <p>${intro || 'Tell us your load, phase and location. We will suggest the right KVA and send a quote within 2 business hours (Mon–Sat, 9 AM – 7 PM).'}</p>
+      <p>${intro || 'Tell us your load, phase and location. We will suggest the right KVA and reply within 2 business hours (Mon–Sat, 9 AM – 7 PM).'}</p>
       <ul class="contact-list">
-        <li>${icon('phone')}<div><span class="label">Call</span><a href="tel:${SITE.phones[0].tel}">${SITE.phones[0].label}</a> · <a href="tel:${SITE.phones[1].tel}">${SITE.phones[1].label}</a></div></li>
-        <li>${icon('chat')}<div><span class="label">WhatsApp</span><a href="${waLink('Hi Neelkantha Stabilizers, I need a stabilizer quote.')}" target="_blank" rel="noopener">Chat on WhatsApp</a></div></li>
-        <li>${icon('mail')}<div><span class="label">Email</span><a href="mailto:${SITE.emails[0]}">${SITE.emails[0]}</a></div></li>
+        <li>${icon('phone')}<div><span class="label">Call</span><a href="tel:${SITE.phones[0].tel}">${SITE.phones[0].label}</a><br><a href="tel:${SITE.phones[1].tel}">${SITE.phones[1].label}</a></div></li>
+        <li>${icon('whatsapp')}<div><span class="label">WhatsApp</span><a href="${waLink('Hi Neelkantha Stabilizers, I need a stabilizer quote.')}" target="_blank" rel="noopener">Chat on WhatsApp</a></div></li>
+        <li>${icon('mail')}<div><span class="label">Email</span><a href="mailto:${SITE.emails[0]}">${mailText(SITE.emails[0])}</a></div></li>
         <li>${icon('clock')}<div><span class="label">Hours</span>${SITE.hours}</div></li>
       </ul>
     </div>
@@ -326,7 +416,7 @@ function quoteForm({ interest = '', heading = 'Get a servo stabilizer quote', in
         <label for="q-msg">Message</label>
         <textarea id="q-msg" name="message" rows="3"></textarea>
       </div>
-      <button class="btn btn-primary btn-block btn-lg" type="submit">${icon('chat')}Send enquiry on WhatsApp</button>
+      <button class="btn btn-primary btn-block btn-lg" type="submit">${icon('whatsapp')}Send enquiry on WhatsApp</button>
       <p class="form-note">Your details open in WhatsApp so you can check them and press send. Prefer email? <a href="mailto:${SITE.emails[0]}" data-mailto-fallback>Email us instead</a>.</p>
       <p class="form-status" role="status" aria-live="polite"></p>
     </form>
@@ -365,11 +455,11 @@ const GST_SEARCH = 'https://services.gst.gov.in/services/searchtp';
 // Trust block: each item is something a buyer can check themselves (audit: every trust claim needs a visible source).
 function verifyBlock({ id = 'verify', eyebrow = '', heading, intro = '', muted = false } = {}) {
   const items = [
-    ['shield', 'Registered business', `GSTIN <strong>${SITE.gst}</strong>. Look it up on the <a href="${GST_SEARCH}" target="_blank" rel="noopener">GST portal</a> to see our legal name and registered address.`],
-    ['pin', 'A workshop you can visit', `${SITE.address.line1}, ${SITE.address.line2}, ${SITE.address.city} ${SITE.address.postcode}. Call first and visit us. <a href="${SITE.maps}" target="_blank" rel="noopener">Directions</a>.`],
-    ['chat', 'Reviews on Google', `Read what customers say on our <a href="${SITE.mapsCid}" target="_blank" rel="noopener">Google Business Profile</a>.`],
-    ['award', `${SITE.unitsInstalled} units installed`, `Built in Odhav and installed since ${SITE.founded}, for factories, workshops, clinics and homes.`],
-    ['gauge', 'Tested before dispatch', 'Every unit is load-tested at our Odhav workshop before it ships.'],
+    ['reg', 'Registered business', `GSTIN <strong>${SITE.gst}</strong>. Look it up on the <a href="${GST_SEARCH}" target="_blank" rel="noopener">GST portal</a> to see our legal name and registered address.`],
+    ['visit', 'A workshop you can visit', `${SITE.address.line1}, ${SITE.address.line2}, ${SITE.address.city} ${SITE.address.postcode}. Call first and visit us. <a href="${SITE.maps}" target="_blank" rel="noopener">Directions</a>.`],
+    ['reviews', 'Reviews on Google', `See our <a href="${SITE.mapsCid}" target="_blank" rel="noopener">Google Business Profile</a>.`],
+    ['units', `${SITE.unitsInstalled} units installed`, `Built in Odhav and installed since ${SITE.founded}, for factories, workshops, clinics and homes.`],
+    ['tested', 'Tested before dispatch', 'Every unit is tested before it ships.'],
     ['instagram', 'Recent builds', `See recent stabilizers and installations on <a href="${SITE.instagram}" target="_blank" rel="noopener">Instagram</a>.`],
   ];
   return `<section class="section${muted ? ' section-muted' : ''}" aria-labelledby="${id}-h">
@@ -396,7 +486,7 @@ function caseStudies(list, heading = 'Recent installations') {
 }
 
 function guideCards(list) {
-  return `<div class="grid grid-3">${list.map((g) => `<article class="card card-pad guide-card">${icon(g.calculator ? 'gauge' : 'layers', 'i feature-icon')}<h3><a class="stretched" href="/guides/${g.slug}/">${esc(g.h1)}</a></h3><p>${esc(g.question)}</p><span class="card-more" aria-hidden="true">Read the answer ${icon('arrow')}</span></article>`).join('')}</div>`;
+  return `<div class="grid grid-3">${list.map((g) => `<article class="card card-pad guide-card">${icon(g.calculator ? 'calc' : 'guide', 'i feature-icon')}<h3><a class="stretched" href="/guides/${g.slug}/">${esc(g.h1)}</a></h3><p>${esc(g.question)}</p><span class="card-more" aria-hidden="true">Read the answer ${icon('arrow')}</span></article>`).join('')}</div>`;
 }
 
 function answerBlock(question, answer, id) {
@@ -409,7 +499,7 @@ function ctaBand(title = 'Not sure which stabilizer you need?', text = 'Send us 
     <div><h2>${title}</h2><p>${text}</p></div>
     <div class="btn-row">
       <a class="btn btn-gold" href="#quote">Get a quote</a>
-      <a class="btn btn-ghost-light" href="${waLink('Hi Neelkantha Stabilizers, please help me choose a stabilizer.')}" target="_blank" rel="noopener">${icon('chat')}WhatsApp us</a>
+      <a class="btn btn-ghost-light" href="${waLink('Hi Neelkantha Stabilizers, please help me choose a stabilizer.')}" target="_blank" rel="noopener">${icon('whatsapp')}WhatsApp us</a>
     </div>
   </div>
 </section>`;
@@ -471,9 +561,12 @@ ${preload}
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${SITE.gtm}');</script>
 ${ld}
 <script src="/assets/js/site.js?v=${ASSET_V}" defer></script>
+<script type="speculationrules">${JSON.stringify(SPECULATION)}</script>
+<noscript><style>.ns-loader-screen{display:none!important}</style></noscript>
 </head>
 <body class="${p.bodyClass || ''}">
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${SITE.gtm}" height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>
+${LOADER}
 ${header(p.path)}
 <main id="main" tabindex="-1">
 ${p.body}
@@ -504,10 +597,10 @@ const transformers = PRODUCTS.filter((p) => p.group === 'transformer');
         </svg>`;
   const homeFaq = [FAQ.what, FAQ.airOil, FAQ.kva, FAQ.servoStatic, FAQ.custom];
   const why = [
-    ['gauge', 'Precision servo correction', 'Servo-controlled correction with microprocessor-based control and a digital display for input, output and load.'],
-    ['award', 'Tested before dispatch', 'Every stabilizer is load-tested at our Odhav workshop before it ships.'],
-    ['layers', 'Custom-built to your load', 'Tell us your connected load, input voltage range and location; we size the KVA and cooling type for you in 3–5 working days.'],
-    ['tool', 'Local service', 'Same-day installation available in Ahmedabad, Annual Maintenance Contracts with planned visits, and spares in stock.'],
+    ['precision', 'Precision servo correction', 'Servo-controlled correction with microprocessor-based control and a digital display.'],
+    ['verified', 'Tested before dispatch', 'Every stabilizer is tested before it ships.'],
+    ['stack', 'Custom-built to your load', 'Tell us your connected load, input voltage range and location; we size the KVA and cooling type for you in 3–5 working days.'],
+    ['local', 'Local service', 'Same-day installation available in Ahmedabad, Annual Maintenance Contracts with planned visits, and spares in stock.'],
   ];
   const filters = [['all', 'All'], ['air', 'Air cooled'], ['oil', 'Oil cooled'], ['three', 'Three phase'], ['transformer', 'Transformers']];
   const body = `
@@ -518,32 +611,32 @@ const transformers = PRODUCTS.filter((p) => p.group === 'transformer');
     <h1>Servo Voltage Stabilizer <span class="text-grad">Manufacturer in Ahmedabad</span></h1>
     <p class="lead">Air-cooled and oil-cooled servo stabilizers from 5 to 500 KVA, built in Odhav, Ahmedabad for factories, CNC workshops, clinics and homes. Designed, installed and serviced by our own team.</p>
     <div class="btn-row btn-row-center">
-      <a class="btn btn-primary btn-lg" href="#quote">Get a quote <span class="btn-sub">reply within 2 hours</span></a>
-      <a class="btn btn-secondary btn-lg" href="${waLink('Hi Neelkantha Stabilizers, I need a stabilizer quote.')}" target="_blank" rel="noopener">${icon('chat')}WhatsApp us</a>
+      <a class="btn btn-primary btn-lg" href="#quote">Get a quote <span class="btn-sub">reply within 2 business hours</span></a>
+      <a class="btn btn-secondary btn-lg" href="${waLink('Hi Neelkantha Stabilizers, I need a stabilizer quote.')}" target="_blank" rel="noopener">${icon('whatsapp')}WhatsApp us</a>
     </div>
   </div>
   <div class="container hero-stage-wrap">
-    <div class="hero-stage monitor" data-tilt role="img" aria-label="Diagram: unstable grid voltage swinging between 300 and 470 volts goes into a Neelkantha servo stabilizer, which sends a steady 415 volts to your machines.">
+    <div class="hero-stage monitor" data-tilt role="img" aria-label="Diagram: grid voltage that sags and surges goes into a Neelkantha servo stabilizer, which sends a steady 415 volts to your machines.">
       <div class="mon-bar">
         <span class="mon-dots"><i></i><i></i><i></i></span>
-        <span class="mon-title">Live voltage monitor · three phase</span>
+        <span class="mon-title">Voltage monitor · three phase</span>
         <span class="mon-status"><span class="pulse"></span>Servo correcting</span>
       </div>
       <div class="mon-flow">
         <div class="mon-card mon-in">
-          <div class="mon-head"><span class="mon-label">${icon('activity')}Input from grid</span><span class="mon-read"><b data-volt-in>338</b> V</span></div>
+          <div class="mon-head"><span class="mon-label">${icon('wave')}Input from grid</span><span class="mon-read"><b data-volt-in>338</b> V</span></div>
           ${waveSvg(waveIn, 'is-in-wave')}
-          <div class="mon-foot"><span>300–470 V range</span><span class="mon-tag bad">Sags and surges</span></div>
+          <div class="mon-foot"><span>Grid supply</span><span class="mon-tag bad">Sags and surges</span></div>
         </div>
         <div class="mon-link"><span></span></div>
         <div class="mon-core">
           <span class="core-ring"></span><span class="core-ring r2"></span>
-          ${icon('zap', 'i core-icon')}
+          ${icon('three', 'i core-icon')}
           <span class="core-label">Neelkantha<br>servo stabilizer</span>
         </div>
         <div class="mon-link"><span></span></div>
         <div class="mon-card mon-out">
-          <div class="mon-head"><span class="mon-label">${icon('shield')}Output to your machines</span><span class="mon-read gold"><b data-volt-out>415</b> V</span></div>
+          <div class="mon-head"><span class="mon-label">${icon('reg')}Output to your machines</span><span class="mon-read gold"><b data-volt-out>415</b> V</span></div>
           ${waveSvg(waveOut, 'is-out-wave')}
           <div class="mon-foot"><span>Held steady</span><span class="mon-tag good">Machines protected</span></div>
         </div>
@@ -555,7 +648,7 @@ const transformers = PRODUCTS.filter((p) => p.group === 'transformer');
       <li><strong><span data-count="${parseInt(SITE.unitsInstalled, 10)}">${parseInt(SITE.unitsInstalled, 10)}</span>${SITE.unitsInstalled.replace(/^\d+/, '')}</strong><span>units installed since ${SITE.founded}</span></li>
       <li><strong>5–<span data-count="500">500</span> KVA</strong><span>air and oil cooled range</span></li>
       <li><strong>Pan-India</strong><span>dispatch by road, rail and air</span></li>
-      <li><strong><span data-count="6">6</span> days</strong><span>a week support in Gujarat</span></li>
+      <li><strong><span data-count="6">6</span> days</strong><span>a week support, Mon–Sat</span></li>
     </ul>
   </div>
 </section>
@@ -565,7 +658,6 @@ const transformers = PRODUCTS.filter((p) => p.group === 'transformer');
   <div class="marquee">
     ${[0, 1].map((n) => `<ul class="marquee-track"${n ? ' aria-hidden="true"' : ''}>${INDUSTRY_CARDS.map((c) => `<li>${icon(c.icon)}${c.name}</li>`).join('')}</ul>`).join('')}
   </div>
-  <button type="button" class="marquee-toggle" aria-pressed="false" aria-label="Pause the scrolling list">${icon('pause', 'i i-pause')}${icon('play', 'i i-play')}</button>
 </section>
 
 <section class="section" id="products" aria-labelledby="products-h">
@@ -592,7 +684,7 @@ const transformers = PRODUCTS.filter((p) => p.group === 'transformer');
     </div>
     <div class="bento">
       <div class="bento-tile bento-photo">
-        ${img('oil-cooled-servo-stabilizer-60-75-kva', 'Oil cooled servo stabilizer on the test bench at the Neelkantha workshop in Odhav', { sizes: '(min-width: 1024px) 520px, 100vw' })}
+        ${img('oil-cooled-servo-stabilizer-60-75-kva', 'Neelkantha oil cooled servo voltage stabilizer, 60 to 75 KVA, with digital panel and SERVO BYPASS switch', { sizes: '(min-width: 1024px) 520px, 100vw' })}
         <div class="bento-photo-copy">${icon(why[1][0], 'i feature-icon')}<h3>${why[1][1]}</h3><p>${why[1][2]}</p></div>
       </div>
       ${[why[0], why[2], why[3]].map(([ic, t, d], i) => `<div class="bento-tile${i === 2 ? ' bento-wide' : ''}">${icon(ic, 'i feature-icon')}<h3>${t}</h3><p>${d}</p></div>`).join('')}
@@ -627,7 +719,7 @@ const transformers = PRODUCTS.filter((p) => p.group === 'transformer');
 
 <section class="section" aria-labelledby="about-h">
   <div class="container split">
-    <div class="split-media">${img('oil-cooled-servo-stabilizer-125-kva', 'Neelkantha 125 KVA oil cooled servo stabilizer ready for dispatch at the Odhav workshop', { sizes: '(min-width: 1024px) 540px, 100vw' })}<p class="media-badge">${icon('pin')}<span><strong>Odhav workshop</strong>Ahmedabad, since ${SITE.founded}</span></p></div>
+    <div class="split-media">${img('oil-cooled-servo-stabilizer-100-150-kva', 'Neelkantha oil cooled three phase servo voltage stabilizer, 100 to 150 KVA', { sizes: '(min-width: 1024px) 540px, 100vw' })}<p class="media-badge">${icon('factory')}<span><strong>Odhav workshop</strong>Ahmedabad, since ${SITE.founded}</span></p></div>
     <div>
       <p class="eyebrow">About us</p>
       <h2 id="about-h">Servo Stabilizer Manufacturer and Service Provider in Ahmedabad</h2>
@@ -639,14 +731,14 @@ const transformers = PRODUCTS.filter((p) => p.group === 'transformer');
   </div>
 </section>
 
-${verifyBlock({ id: 'verify', eyebrow: 'Proof', heading: 'Check Us Before You Buy', intro: 'Every claim on this site can be checked. Here is how to verify Neelkantha Stabilizers before you place an order.', muted: true })}
+${verifyBlock({ id: 'verify', eyebrow: 'Proof', heading: 'Check Us Before You Buy', intro: 'Here is how to verify Neelkantha Stabilizers before you place an order.', muted: true })}
 ${caseStudies(CASE_STUDIES)}
 <section class="section" aria-labelledby="g-h">
   <div class="container">
     <div class="section-head center">
       <p class="eyebrow">Buying guides</p>
       <h2 id="g-h">Choose the Right Stabilizer</h2>
-      <p>Plain answers to the questions buyers ask us most, with worked examples.</p>
+      <p>Plain answers to common buying questions, with worked examples.</p>
     </div>
     ${guideCards(GUIDES)}
   </div>
@@ -673,8 +765,8 @@ ${quoteForm({ heading: 'Get a Servo Stabilizer Quote for Your Factory or Home' }
   <div class="container">
     <h2 id="types-h" class="visually-hidden">Browse by type</h2>
     <ul class="type-links">
-      ${CATEGORIES.map((c) => `<li><a href="/servo-voltage-stabilizer/${c.slug}/">${icon(c.slug === 'oil-cooled' ? 'droplet' : c.slug === 'air-cooled' ? 'thermo' : 'zap')}<span><strong>${c.name}</strong>${esc(c.h1.split(', ').pop())}</span></a></li>`).join('')}
-      <li><a href="/servo-voltage-stabilizer/single-phase-5-20-kva/">${icon('plus')}<span><strong>Single phase servo stabilizers</strong>5–20 KVA</span></a></li>
+      ${CATEGORIES.map((c) => `<li><a href="/servo-voltage-stabilizer/${c.slug}/">${icon(c.slug === 'oil-cooled' ? 'oil' : c.slug === 'air-cooled' ? 'air' : 'three')}<span><strong>${c.name}</strong>${esc(c.h1.split(', ').pop())}</span></a></li>`).join('')}
+      <li><a href="/servo-voltage-stabilizer/single-phase-5-20-kva/">${icon('single')}<span><strong>Single phase servo stabilizers</strong>5–20 KVA</span></a></li>
     </ul>
   </div>
 </section>
@@ -689,9 +781,9 @@ ${quoteForm({ heading: 'Get a Servo Stabilizer Quote for Your Factory or Home' }
   <div class="container">
     <div class="section-head"><h2 id="choose-h">How to choose: phase, capacity and cooling</h2></div>
     <div class="grid grid-3">
-      <div class="feature">${icon('zap', 'i feature-icon')}<h3>1. Phase</h3><p>Homes, clinics and shops usually have a single-phase supply (5–20 KVA). Factories and larger buildings use three phase (10–500 KVA).</p></div>
-      <div class="feature">${icon('gauge', 'i feature-icon')}<h3>2. Capacity (KVA)</h3><p>${quickKva()}</p></div>
-      <div class="feature">${icon('thermo', 'i feature-icon')}<h3>3. Cooling</h3><p>Air cooled for clean indoor rooms and lighter duty. Oil cooled for heavy, continuous loads and hot or dusty sites.</p></div>
+      <div class="feature">${icon('three', 'i feature-icon')}<h3>1. Phase</h3><p>Homes, clinics and shops usually have a single-phase supply (5–20 KVA). Factories and larger buildings use three phase (10–500 KVA).</p></div>
+      <div class="feature">${icon('tested', 'i feature-icon')}<h3>2. Capacity (KVA)</h3><p>${quickKva()}</p></div>
+      <div class="feature">${icon('air', 'i feature-icon')}<h3>3. Cooling</h3><p>Air cooled for clean indoor rooms and lighter duty. Oil cooled for heavy, continuous loads and hot or dusty sites.</p></div>
     </div>
     <div class="table-wrap" tabindex="0" role="region" aria-labelledby="cmp-cap">
       <table class="spec-table">
@@ -805,15 +897,14 @@ for (const p of PRODUCTS) {
   const related = p.related.map(productBy);
   const inds = (p.industries || []).map(industryBy).filter(Boolean);
   const gallery = `<div class="gallery" data-gallery>
-    <div class="gallery-main" style="--bg: url(/assets/img/${MANIFEST[shots[0][0]].files[0].file})">${img(shots[0][0], shots[0][1], { sizes: '(min-width: 1024px) 560px, 100vw', eager: true })}</div>
+    <div class="gallery-main">${img(shots[0][0], shots[0][1], { sizes: '(min-width: 1024px) 560px, 100vw', eager: true })}</div>
     ${shots.length > 1 ? `<div class="gallery-thumbs" role="group" aria-label="Product photos">${shots.map(([s, a], i) => {
       const f = MANIFEST[s].files;
       return `<button type="button" class="thumb" aria-pressed="${i === 0}" data-src="/assets/img/${(f.find((x) => x.w >= 900) || f.at(-1)).file}" data-srcset="${f.map((x) => `/assets/img/${x.file} ${x.w}w`).join(', ')}" data-alt="${esc(a)}" data-w="${(f.find((x) => x.w >= 900) || f.at(-1)).w}" data-h="${(f.find((x) => x.w >= 900) || f.at(-1)).h}"><img src="/assets/img/${f[0].file}" width="${f[0].w}" height="${f[0].h}" alt="" loading="lazy"><span class="visually-hidden">Show photo ${i + 1}: ${esc(a)}</span></button>`;
     }).join('')}</div>` : ''}
   </div>`;
   const featured = p.featured ? `<section class="section section-muted" aria-labelledby="feat-h">
-  <div class="container split">
-    <div class="split-media">${img('isolation-transformer-125-kva-415v-208v', p.gallery[0][1], { sizes: '(min-width: 1024px) 480px, 100vw' })}</div>
+  <div class="container narrow">
     <div>
       <p class="eyebrow">Example build</p>
       <h2 id="feat-h">${p.featured.title}</h2>
@@ -834,12 +925,12 @@ for (const p of PRODUCTS) {
         <ul class="chips chips-light">${p.chips.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
         <div class="btn-row">
           <a class="btn btn-primary" href="#quote" data-quote="${esc(p.name)}">Request a quote</a>
-          <a class="btn btn-secondary" href="${waLink(waText)}" target="_blank" rel="noopener">${icon('chat')}WhatsApp</a>
+          <a class="btn btn-secondary" href="${waLink(waText)}" target="_blank" rel="noopener">${icon('whatsapp')}WhatsApp</a>
         </div>
         <ul class="assurance">
-          <li>${icon('check')}Load-tested at our Odhav workshop before dispatch</li>
+          <li>${icon('verified')}Tested before dispatch</li>
           <li>${icon('truck')}Pan-India dispatch by road, rail and air</li>
-          <li>${icon('tool')}Installation and AMC from our own team</li>
+          <li>${icon('install')}Installation and AMC from our own team</li>
         </ul>
       </div>
     </div>
@@ -903,7 +994,7 @@ ${faqBlock(p.faq, { heading: `${p.name}: FAQs` })}
 ${quoteForm({ interest: p.name, heading: `Get a quote for the ${p.name}` })}`;
   addPage({
     path: url, trail, title: p.title, desc: p.desc, ogType: 'product',
-    ogImage: (() => { const f = MANIFEST[p.image].files.find((x) => x.w >= 900) || MANIFEST[p.image].files.at(-1); return { url: abs(`/assets/img/${f.file}`), w: f.w, h: f.h }; })(), ogAlt: p.alt,
+    ogImage: p.image === NO_PHOTO ? undefined : (() => { const f = MANIFEST[p.image].files.find((x) => x.w >= 900) || MANIFEST[p.image].files.at(-1); return { url: abs(`/assets/img/${f.file}`), w: f.w, h: f.h }; })(), ogAlt: p.alt,
     schema: [productSchema(p)],
     body, priority: '0.8',
   });
@@ -953,7 +1044,7 @@ for (const s of SERVICES) {
   <div class="container split split-top">
     <div>
       <h2 id="area-h">Areas we serve</h2>
-      <p>Our workshop is in Odhav, so we reach industrial areas across Ahmedabad quickly: Odhav, Naroda, Vatva, Kathwada, Narol, Changodar, Sanand and the city. We also serve the rest of Gujarat and dispatch across India by road, rail and air. <a href="/locations/ahmedabad/">Stabilizer service in Ahmedabad</a>.</p>
+      <p>Our workshop is in Odhav, Ahmedabad. We serve Ahmedabad and dispatch across Gujarat and India by road, rail and air. <a href="/locations/ahmedabad/">Stabilizer service in Ahmedabad</a>.</p>
     </div>
     <div>
       <h2>Products we support</h2>
@@ -978,7 +1069,7 @@ ${quoteForm({ interest: s.slug === 'amc-repair' ? 'AMC or repair' : s.slug === '
     </ul>
   </div>
 </section>
-${ctaBand('Your industry not listed?', 'We protect any three-phase or single-phase load. Send us your machine list and we will recommend a stabilizer.')}
+${ctaBand('Your industry not listed?', 'Send us your machine list and we will recommend a stabilizer.')}
 ${quoteForm({ interest: 'Not sure, help me choose' })}`;
   addPage({ path: '/industries/', trail, title: 'Voltage Stabilizers for Industries in Gujarat | Neelkantha', desc: 'Which servo stabilizer fits your industry: CNC, textile, pharma, hospitals, lifts, ceramic and more. Sizing examples and quotes from Ahmedabad.', body, priority: '0.6' });
 }
@@ -990,7 +1081,7 @@ for (const x of INDUSTRIES) {
   <div class="container split split-top">
     <div>
       <h2 id="prob-h">The voltage problem</h2>
-      <ul class="check-list warn">${x.problem.map((w) => `<li>${icon('activity')}<span>${w}</span></li>`).join('')}</ul>
+      <ul class="check-list warn">${x.problem.map((w) => `<li>${icon('warn')}<span>${w}</span></li>`).join('')}</ul>
     </div>
     <div>
       <h2>Which stabilizer fits</h2>
@@ -1024,7 +1115,7 @@ ${quoteForm({ heading: `Get a stabilizer quote for your ${x.name.split(' ')[0].t
     ${guideCards(GUIDES)}
   </div>
 </section>
-${ctaBand('Prefer to ask an engineer?', 'Send us your load list or a photo of the machine nameplate. We will recommend the KVA and cooling type, free.')}
+${ctaBand('Prefer to ask us?', 'Send us your load list or a photo of the machine nameplate. We will recommend the KVA and cooling type, free.')}
 ${quoteForm({ interest: 'Not sure, help me choose' })}`;
   addPage({ path: '/guides/', trail, title: 'Servo Stabilizer Buying Guides | Neelkantha', desc: 'Guides to choosing a servo stabilizer: KVA calculator, servo vs static, air vs oil cooled, auto vs isolation transformer and what decides the price.', body, priority: '0.7' });
 }
@@ -1033,20 +1124,20 @@ const CALC = `<div class="calc" data-calc hidden>
   <form class="calc-form" aria-labelledby="calc-h" novalidate>
     <fieldset class="calc-phase">
       <legend>Supply</legend>
-      <label><input type="radio" name="cphase" value="3" checked> Three phase (415V)</label>
-      <label><input type="radio" name="cphase" value="1"> Single phase (230V)</label>
+      <div class="calc-seg">
+        <label><input type="radio" name="cphase" value="3" checked><span>Three phase <small>415V</small></span></label>
+        <label><input type="radio" name="cphase" value="1"><span>Single phase <small>230V</small></span></label>
+      </div>
     </fieldset>
-    <div class="table-wrap">
-      <table class="calc-table">
-        <caption class="visually-hidden">Machines and their ratings</caption>
-        <thead><tr><th scope="col">Machine (optional)</th><th scope="col">Qty</th><th scope="col">Rating</th><th scope="col">Unit</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
-        <tbody data-calc-rows></tbody>
-      </table>
-    </div>
-    <button type="button" class="btn btn-outline btn-sm" data-calc-add>Add a machine</button>
-    <div class="form-row calc-settings">
-      <div class="field"><label for="c-pf">Power factor</label><input id="c-pf" type="number" inputmode="decimal" min="0.5" max="1" step="0.05" value="0.8" aria-describedby="c-pf-hint"><p class="field-hint" id="c-pf-hint">0.8 suits most motor loads</p></div>
-      <div class="field"><label for="c-margin">Margin (%)</label><input id="c-margin" type="number" inputmode="numeric" min="0" max="100" step="5" value="25" aria-describedby="c-margin-hint"><p class="field-hint" id="c-margin-hint">For motor starting and future machines</p></div>
+    <table class="calc-table">
+      <caption class="visually-hidden">Machines and their ratings</caption>
+      <thead><tr><th scope="col">Machine <span class="calc-opt">(optional)</span></th><th scope="col">Qty</th><th scope="col">Rating</th><th scope="col">Unit</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
+      <tbody data-calc-rows></tbody>
+    </table>
+    <button type="button" class="calc-add" data-calc-add><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Add another machine</button>
+    <div class="calc-settings">
+      <div class="calc-setting"><label for="c-pf">Power factor</label><div class="calc-input"><input id="c-pf" type="number" inputmode="decimal" min="0.5" max="1" step="0.05" value="0.8" aria-describedby="c-pf-hint"></div><p class="field-hint" id="c-pf-hint">0.8 suits most motor loads</p></div>
+      <div class="calc-setting"><label for="c-margin">Margin <span class="visually-hidden">in percent</span></label><div class="calc-input calc-input-suffix"><input id="c-margin" type="number" inputmode="numeric" min="0" max="100" step="5" value="25" aria-describedby="c-margin-hint"><span aria-hidden="true">%</span></div><p class="field-hint" id="c-margin-hint">For motor starting and future machines</p></div>
     </div>
   </form>
   <div class="calc-result" aria-live="polite" data-calc-out></div>
@@ -1054,7 +1145,7 @@ const CALC = `<div class="calc" data-calc hidden>
 for (const g of GUIDES) {
   const url = `/guides/${g.slug}/`;
   const trail = [['Home', '/'], ['Guides', '/guides/'], [g.name, url]];
-  const updated = new Date(BUILD_DATE).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  const updated = CONTENT_UPDATED_LABEL;
   const table = g.table ? `<div class="table-wrap" tabindex="0" role="region" aria-labelledby="${g.slug}-cap"><table class="spec-table${g.table.head.length > 2 ? ' cmp-table' : ''}"><caption id="${g.slug}-cap">${g.table.caption}</caption><thead><tr>${g.table.head.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${g.table.rows.map(([k, ...v]) => `<tr><th scope="row">${k}</th>${v.map((x) => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
   const body = `${pageHero({ trail, eyebrow: 'Buying guide', h1: g.h1, lead: '', actions: false, extra: `<p class="byline">By ${SITE.name}, Odhav, Ahmedabad · Updated ${updated}</p>` })}
 <section class="section section-tight">
@@ -1087,22 +1178,22 @@ ${quoteForm({ interest: 'Not sure, help me choose', heading: 'Get a free sizing 
   const body = `${pageHero({ trail, eyebrow: 'Workshop in Odhav', h1: 'Servo Stabilizer Sales, Installation and Service in Ahmedabad', lead: 'We build stabilizers in Odhav and serve the whole of Ahmedabad: industrial estates, offices, clinics and homes. Being local means faster site visits, same-day installation when cabling is ready, and spares close by.' })}
 <section class="section" aria-labelledby="areas-h">
   <div class="container">
-    <h2 id="areas-h">Industrial areas we serve in Ahmedabad</h2>
-    <div class="grid grid-3">${AHMEDABAD_AREAS.map(([a, d]) => `<div class="feature">${icon('pin', 'i feature-icon')}<h3>${a}</h3><p>${d}</p></div>`).join('')}</div>
+    <h2 id="areas-h">Industrial areas in and around Ahmedabad</h2>
+    <div class="grid grid-3">${AHMEDABAD_AREAS.map(([a, d]) => `<div class="feature">${icon('factory', 'i feature-icon')}<h3>${a}</h3><p>${d}</p></div>`).join('')}</div>
   </div>
 </section>
 <section class="section section-muted" aria-labelledby="fit-h">
   <div class="container split split-top">
     <div>
-      <h2 id="fit-h">Which stabilizers Ahmedabad customers choose</h2>
+      <h2 id="fit-h">Which stabilizer fits your site</h2>
       <ul class="link-list">
         <li><a href="/servo-voltage-stabilizer/single-phase-5-20-kva/">Single phase 5–20 KVA</a> for homes, clinics and shops</li>
         <li><a href="/servo-voltage-stabilizer/air-cooled-indoor-10-50-kva/">Indoor air cooled 10–50 KVA</a> for CNC shops and offices</li>
         <li><a href="/servo-voltage-stabilizer/oil-cooled-60-75-kva/">Oil cooled 60–75 KVA</a> for moulding and processing units</li>
-        <li><a href="/servo-voltage-stabilizer/oil-cooled-100-150-kva/">Oil cooled 100–150 KVA</a> for three-shift factories in Naroda and Vatva</li>
+        <li><a href="/servo-voltage-stabilizer/oil-cooled-100-150-kva/">Oil cooled 100–150 KVA</a> for three-shift factories</li>
       </ul>
       <h2>Delivery and service</h2>
-      <p>We deliver within Ahmedabad on our own transport, install with our technicians (same-day installation is available when the site cabling is ready) and support the unit through AMC, spares and repair.</p>
+      <p>We deliver within Ahmedabad, install with our trained technicians (same-day installation is available when the site cabling is ready) and support the unit through AMC, spares and repair.</p>
     </div>
     <div>
       <h2>Find our workshop</h2>
@@ -1119,7 +1210,7 @@ ${quoteForm({ interest: 'Not sure, help me choose', heading: 'Get a free sizing 
 ${verifyBlock({ id: 'verify-a', heading: 'Neelkantha Stabilizers: Check Us', muted: true })}
 ${faqBlock(faq)}
 ${quoteForm({ heading: 'Get a stabilizer quote in Ahmedabad' })}`;
-  addPage({ path: '/locations/ahmedabad/', trail, title: 'Stabilizer Supplier & Service in Ahmedabad | Neelkantha', desc: 'Servo stabilizer sales, same-day installation and AMC across Ahmedabad: Odhav, Naroda, Vatva, Changodar, Sanand and the city. Workshop in Odhav.', body, priority: '0.7' });
+  addPage({ path: '/locations/ahmedabad/', trail, title: 'Stabilizer Supplier & Service in Ahmedabad | Neelkantha', desc: 'Servo stabilizer sales, same-day installation and AMC in Ahmedabad, from our workshop in Odhav. Air and oil cooled, 5–500 KVA.', body, priority: '0.7' });
 }
 
 // ABOUT
@@ -1155,28 +1246,28 @@ ${quoteForm({ heading: 'Get a stabilizer quote in Ahmedabad' })}`;
     <div>
       <p class="eyebrow">Who you deal with</p>
       <h2 id="team-h">Founded by ${SITE.founder.name}</h2>
-      <p>${SITE.name} was founded in ${SITE.founded} by ${SITE.founder.name}, who runs the business from our workshop in Odhav. When you call us, you speak to the people who size, build, install and service your stabilizer, not a call centre.</p>
-      <p>Our technicians install and commission every unit we sell in Ahmedabad and support it through AMC and repair. Outside Ahmedabad we plan installation with you when you order.</p>
+      <p>${SITE.name} was founded in ${SITE.founded} by ${SITE.founder.name}. Our team of skilled professionals helps with product selection, installation and maintenance.</p>
+      <p>Our trained technicians install units in Ahmedabad, with same-day installation available, and support them through AMC and repair. For sites outside Ahmedabad, ask us about installation when you order.</p>
     </div>
     <div class="callout">
       <h2 class="h3">How we work</h2>
       <ul class="check-list">
         <li>${icon('check')}<span>We size the KVA from your load list, free</span></li>
-        <li>${icon('check')}<span>Every unit is load-tested at our Odhav workshop before dispatch</span></li>
+        <li>${icon('check')}<span>Every unit is tested before dispatch</span></li>
         <li>${icon('check')}<span>Same-day installation available in Ahmedabad</span></li>
         <li>${icon('check')}<span>We reply within 2 business hours, ${SITE.hours}</span></li>
       </ul>
     </div>
   </div>
 </section>
-${verifyBlock({ id: 'verify-ab', heading: 'Check Us Before You Buy', intro: 'Every claim on this page can be checked.' })}
+${verifyBlock({ id: 'verify-ab', heading: 'Check Us Before You Buy' })}
 <section class="section section-muted" aria-labelledby="ab-gal">
   <div class="container">
-    <h2 id="ab-gal">From our workshop</h2>
+    <h2 id="ab-gal">Our range</h2>
     <div class="grid grid-3 photo-grid">
-      <figure>${img('oil-cooled-servo-stabilizer-100-150-kva', 'Oil cooled servo stabilizer, 100 to 150 KVA, installed at a customer site', { sizes: '(min-width: 1100px) 360px, 92vw' })}<figcaption>Oil cooled 100–150 KVA</figcaption></figure>
-      <figure>${img('outdoor-ip65-servo-stabilizer-10-50-kva', 'Outdoor IP65 servo stabilizer with canopy', { sizes: '(min-width: 1100px) 360px, 92vw' })}<figcaption>Outdoor IP65, 10–50 KVA</figcaption></figure>
-      <figure>${img('isolation-transformer-125-kva-415v-208v', '125 KVA isolation transformer, 415V to 208V', { sizes: '(min-width: 1100px) 360px, 92vw' })}<figcaption>125 KVA isolation transformer</figcaption></figure>
+      <figure>${img('oil-cooled-servo-stabilizer-200-500-kva', 'Neelkantha heavy duty oil cooled servo voltage stabilizer, 200 to 500 KVA', { sizes: '(min-width: 1100px) 360px, 92vw' })}<figcaption>Oil cooled 200–500 KVA</figcaption></figure>
+      <figure>${img('outdoor-ip65-servo-stabilizer-10-50-kva', 'Neelkantha outdoor IP65 servo voltage stabilizer, 10 to 50 KVA, with top canopy', { sizes: '(min-width: 1100px) 360px, 92vw' })}<figcaption>Outdoor IP65, 10–50 KVA</figcaption></figure>
+      <figure>${img('isolation-transformer', 'Neelkantha three phase isolation transformer core and windings', { sizes: '(min-width: 1100px) 360px, 92vw' })}<figcaption>Isolation transformer</figcaption></figure>
     </div>
   </div>
 </section>
@@ -1196,7 +1287,7 @@ ${quoteForm()}`;
       <address class="contact-block">
         <p>${icon('pin')}<span><strong>${SITE.name}</strong><br>${SITE.address.line1},<br>${SITE.address.line2},<br>${SITE.address.city}, ${SITE.address.region} ${SITE.address.postcode}</span></p>
         <p>${icon('phone')}<span><a href="tel:${SITE.phones[0].tel}">${SITE.phones[0].label}</a><br><a href="tel:${SITE.phones[1].tel}">${SITE.phones[1].label}</a></span></p>
-        <p>${icon('mail')}<span><a href="mailto:${SITE.emails[0]}">${SITE.emails[0]}</a><br><a href="mailto:${SITE.emails[1]}">${SITE.emails[1]}</a></span></p>
+        <p>${icon('mail')}<span><a href="mailto:${SITE.emails[0]}">${mailText(SITE.emails[0])}</a><br><a href="mailto:${SITE.emails[1]}">${mailText(SITE.emails[1])}</a></span></p>
         <p>${icon('clock')}<span>${SITE.hours}</span></p>
       </address>
     </div>
@@ -1231,7 +1322,7 @@ const legal = [
 <h2>How long we keep it</h2>
 <p>We keep enquiry and customer records for as long as needed for quotes, orders, warranty, service and our legal and tax obligations.</p>
 <h2>Your choices</h2>
-<p>You can ask us to see, correct or delete your details by calling ${SITE.phones[0].label} or emailing <a href="mailto:${SITE.emails[0]}">${SITE.emails[0]}</a>. You can block or delete cookies in your browser settings.</p>`,
+<p>You can ask us to see, correct or delete your details by calling ${SITE.phones[0].label} or emailing <a href="mailto:${SITE.emails[0]}">${mailText(SITE.emails[0])}</a>. You can block or delete cookies in your browser settings.</p>`,
   },
   {
     path: '/terms/', name: 'Terms and conditions', title: 'Terms and Conditions | Neelkantha Stabilizers',
@@ -1246,27 +1337,21 @@ const legal = [
 <h2>Installation</h2>
 <p>Installation, where included, assumes the site is ready: cabling, earthing and space as agreed. Extra work is quoted separately.</p>
 <h2>Warranty</h2>
-<p>Warranty terms are explained in our <a href="/warranty-policy/">Warranty Policy</a> and on your invoice.</p>
-<h2>Jurisdiction</h2>
-<p>These terms are governed by the laws of India, with courts in Ahmedabad having jurisdiction.</p>`,
+<p>Warranty terms are written on your quotation and invoice. Our <a href="/warranty-policy/">Warranty Policy</a> explains how to raise a claim.</p>`,
   },
   {
     path: '/warranty-policy/', name: 'Warranty policy', title: 'Warranty Policy | Neelkantha Stabilizers',
-    desc: 'How the warranty works on Neelkantha servo stabilizers and transformers: what is covered, what is not, and how to raise a claim.',
-    html: `<p>Every ${SITE.name} stabilizer and transformer is load-tested at our Odhav workshop before dispatch. If something goes wrong, we want to fix it quickly.</p>
-<h2>Warranty period</h2>
-<p>The warranty period depends on the model and is written on your quotation and invoice. It starts from the date of invoice.</p>
-<h2>What is covered</h2>
-<p>Defects in material and workmanship under normal use, installed and operated as recommended.</p>
-<h2>What is not covered</h2>
-<ul><li>Damage from overload beyond the rated KVA, lightning, flood, fire or accidents</li><li>Wrong installation by others, poor earthing or loose connections at site</li><li>Opening or repairing the unit by anyone other than our team</li><li>Normal wear parts such as carbon brushes, unless stated on your invoice</li></ul>
+    desc: 'Warranty on Neelkantha servo stabilizers and transformers: where the warranty terms are written and how to raise a warranty claim.',
+    html: `<p>Installation warranty is included with every purchase.</p>
+<h2>Warranty terms</h2>
+<p>Warranty terms are written on your quotation and invoice.</p>
 <h2>How to raise a claim</h2>
-<p>Call ${SITE.phones[0].label} or WhatsApp us with your invoice number, the model and a photo of the display. Our team will diagnose the problem by phone or visit, and repair or replace the faulty part.</p>`,
+<p>Call ${SITE.phones[0].label} or WhatsApp us with your invoice number, the model and a photo of the display.</p>`,
   },
 ];
 for (const l of legal) {
   const trail = [['Home', '/'], [l.name, l.path]];
-  addPage({ path: l.path, trail, title: l.title, desc: l.desc, priority: '0.3', body: `${pageHero({ trail, h1: l.name.charAt(0).toUpperCase() + l.name.slice(1), lead: `Last updated ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}`, actions: false })}
+  addPage({ path: l.path, trail, title: l.title, desc: l.desc, priority: '0.3', body: `${pageHero({ trail, h1: l.name.charAt(0).toUpperCase() + l.name.slice(1), lead: `Last updated ${CONTENT_UPDATED_LABEL}`, actions: false })}
 <section class="section"><div class="container narrow prose">${l.html}</div></section>` });
 }
 
@@ -1283,7 +1368,7 @@ addPage({
     <h2 class="h3">WhatsApp didn’t open?</h2>
     <p>Send the same details another way:</p>
     <div class="btn-row">
-      <a class="btn btn-primary" data-ty-wa href="https://wa.me/${SITE.whatsapp}" target="_blank" rel="noopener">${icon('chat')}Open WhatsApp</a>
+      <a class="btn btn-primary" data-ty-wa href="https://wa.me/${SITE.whatsapp}" target="_blank" rel="noopener">${icon('whatsapp')}Open WhatsApp</a>
       <a class="btn btn-outline" data-ty-mail href="mailto:${SITE.emails[0]}">${icon('mail')}Send by email</a>
       <a class="btn btn-outline" href="tel:${SITE.phones[0].tel}">${icon('phone')}Call ${SITE.phones[0].label}</a>
     </div>
@@ -1440,7 +1525,7 @@ writeFileSync(path.join(ROOT, '_redirects'), `# Netlify redirects. Generated by 
 /OFFSITE-SEO-PLAYBOOK.md  /404.html  404!
 
 # Old one-page site files
-${Object.entries(OLD_IMAGES).map(([old, slug]) => `/images/${encodeURI(old)}  /assets/img/${bigFile(slug)}  301!`).join('\n')}
+${Object.entries(OLD_IMAGES).filter(([, slug]) => MANIFEST[slug]).map(([old, slug]) => `/images/${encodeURI(old)}  /assets/img/${bigFile(slug)}  301!`).join('\n')}
 /images/company_logo.jpeg  /assets/img/neelkantha-stabilizers-logo.jpg  301!
 /images/servo-stabilizer-showcase.png  /assets/img/og-servo-voltage-stabilizer.jpg  301!
 /styles.css               /assets/css/site.css  301!
@@ -1464,8 +1549,45 @@ Also kept from the client's original site: custom design in 3–5 business days;
 ## Removed on 2026-12-19 (do not re-add without proof)
 10,000+ customers · 100% quality assured · ISO 9001 and BIS (no certificate numbers) · correction under 20 ms · up to 1200 KVA · 24/7 support · "No. of employees: 5" · AMC price (₹2,000/yr, 2 free visits) · the 3 unverified testimonials.
 
+## Removed or softened on 2026-12-25 (re-add only with proof)
+- "Load-tested at our Odhav workshop before dispatch" (product pages, About, proof section, warranty page) → "Tested before dispatch" (old-site wording). Send test-bench photos or a test report to restore "load-tested".
+- "Every claim on this site/page can be checked" (proof sections) → removed.
+- Home hero diagram "300–470 V range" and "Live voltage monitor" → "Grid supply" and "Voltage monitor" (300–470V is the 60–75 KVA oil cooled value only).
+- Quote form "send a quote within 2 business hours" → "reply within 2 business hours"; hero button now says "2 business hours".
+- AMC page description "Same-day visits in Ahmedabad" → removed (only same-day installation is confirmed).
+- Installation FAQ "units up to 100 KVA are installed the same day; larger units may need a second visit" → removed.
+- Installation outside Ahmedabad ("across Gujarat", "other states", "plan installation with you") → "we will confirm whether we can install there".
+- About "Our technicians install and commission every unit we sell in Ahmedabad" → "Our trained technicians install units in Ahmedabad".
+- "We deliver within Ahmedabad on our own transport" → "own transport" removed.
+- Ahmedabad page area notes ("service visits … quickest we offer", "oil cooled 60–150 KVA units are common", "long supply lines with low daytime voltage"), "Which stabilizers Ahmedabad customers choose", "three-shift factories in Naroda and Vatva", and the area list on service pages → neutral area descriptions only.
+- Textile page "around Ahmedabad and Surat the supply often sags during the day" → removed.
+- AMC terms: parts charged separately unless stated, service report, priority breakdown support, "we keep common spares in stock", "we check oil at every AMC visit and test it once a year" → "written in your AMC quotation"; "Spare parts are readily available" (old-site wording).
+- AMC "Owners of older stabilizers that trip or hunt" and "Yes … we can usually fix it on the first visit" (implied repair of other brands) → removed.
+- Warranty policy: warranty starts from invoice date, what is covered, exclusions, "repair or replace the faulty part"; terms page "courts in Ahmedabad" → removed. Now: "Installation warranty is included with every purchase" (old site) + terms on quotation and invoice.
+- Hospital FAQ "install without stopping the hospital … at night or on a Sunday … bypass switch" → a short planned shutdown is needed.
+- Pharma FAQ "Can you install outside working hours? Yes" → "we will confirm what timing is possible".
+- "We add surge protection at the panel" (CNC page, servo vs static guide) → general advice to use a surge protection device.
+- Three phase: "independent correction keeps all three phases steady", "each phase is corrected", "one phase is often lower", "keeps the phases in step" → depends on balanced or unbalanced design. Tell us which type you build.
+- Oil cooled "the tank is sealed" / "sealed construction suits dusty sheds" → removed.
+- "Outdoor units above 50 KVA: yes, on request"; 60–75 KVA oil cooled "for indoor or covered use … ask us for an outdoor enclosure" → "ask us".
+- Servo vs static FAQ "No" (we do not make static stabilizers) → softened.
+- Ceramic page "Installation and AMC included" → "available".
+- About "runs the business from our workshop … not a call centre" → old-site team wording.
+- Installation "same checklist … test it on your real load before they leave", "before the unit arrives", "pre-installation site check" → old-site wording / "site check".
+- "Our engineer" (design steps, guides call to action, KVA calculator note) → "we".
+- Oil cooled 60–75 KVA FAQ "most customers choose 50–60 KVA" → calculated 50 KVA.
+- 100 KVA FAQ "65–70 kW fits 100 KVA" → "up to about 64 kW" (matches the site's own sizing rule).
+- CNC example "30–35 KVA" → "30 KVA with a 20% margin, or 40 KVA with 25%".
+- Auto transformer: single or three phase, fixed or variable variants, "we build single and three phase variable units and fixed-ratio units" → "as per your requirement". Isolation transformer: single phase option and the single phase section → removed.
+- Indoor and outdoor 10–50 KVA model lists (15, 20, 25, 30, 40 KVA) → "10–50 KVA, rated to your load".
+- "Digital display for input, output and load" → "Digital display" (confirm that the display shows load current).
+- "the questions buyers ask us most" → "common buying questions".
+- "We protect any three-phase or single-phase load" → removed.
+- Proof block "Read what customers say" on Google → "See our Google Business Profile".
+- Schema contact languages (English, Hindi, Gujarati) → removed. Confirm the languages you speak to restore.
+- Guides "Updated" and legal pages "Last updated" now use CONTENT_UPDATED in build.mjs instead of the build date.
+
 ## Still to confirm (each line is shown on the site today)
-- [ ] Every unit is load-tested at the Odhav workshop before dispatch (product pages, About, proof section).
 - [ ] "415V ±1%" is quoted only for the 60–75 KVA oil cooled model (from its datasheet). Send datasheets for the others.
 - [ ] Business-domain email (e.g. sales@neelkanthastabilizers.in) to replace the Gmail addresses.
 - [ ] Do you repair other brands? If yes, add a line to the AMC and repair page.
@@ -1482,8 +1604,8 @@ ${PRODUCTS.map((p) => `- **${p.name}**: ${p.toConfirm.join(', ')}`).join('\n')}
 
 ## Worked sizing examples to check with your engineer
 ${INDUSTRIES.map((x) => `- ${x.name}: "${plain(x.example).slice(0, 110)}…"`).join('\n')}
-- Oil cooled 60–75 KVA FAQ: 40 HP motor load → 50–60 KVA.
-- Three phase 100 KVA FAQ: ~65–70 kW connected load fits 100 KVA.
+- Oil cooled 60–75 KVA FAQ: 40 HP motor load → 50 KVA.
+- Three phase 100 KVA FAQ: up to about 64 kW connected load fits 100 KVA.
 - KVA calculator guide: the four worked examples in the table.
 
 ## Legal pages

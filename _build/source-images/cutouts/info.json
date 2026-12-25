@@ -1,0 +1,54 @@
+{
+ "air-cooled-servo-stabilizer-10-50-kva-indoor-cabinet": {
+  "fade": 0.015,
+  "source": "10 kva upto 50 kva Air cooled servo voltage stabilizer indore type.jpeg"
+ },
+ "air-cooled-servo-stabilizer-60-80-kva": {
+  "fade": 0,
+  "source": "air-cooled-servo-stabilizer-60-80-kva-studio.webp"
+ },
+ "auto-transformer": {
+  "fade": 0,
+  "source": "auto-transformer-variable-studio.webp"
+ },
+ "indoor-air-cooled-servo-stabilizer-10-50-kva": {
+  "fade": 0,
+  "source": "indoor-air-cooled-servo-stabilizer-10-50-kva-studio.webp"
+ },
+ "isolation-transformer": {
+  "fade": 0,
+  "source": "isolation-transformer-core-and-windings-studio.webp"
+ },
+ "isolation-transformer-125-kva-415v-208v": {
+  "fade": 0,
+  "source": "125 kva Three phase isolation transformer 415v to 208v.jpeg"
+ },
+ "oil-cooled-servo-stabilizer-100-150-kva": {
+  "fade": 0,
+  "source": "oil-cooled-servo-stabilizer-100-150-kva-studio.webp"
+ },
+ "oil-cooled-servo-stabilizer-125-kva": {
+  "fade": 0,
+  "source": "125 kva Three phase servo voltage stabilizer Oil COOLED.jpeg"
+ },
+ "oil-cooled-servo-stabilizer-200-500-kva": {
+  "fade": 0,
+  "source": "oil-cooled-servo-stabilizer-200-500-kva-studio.webp"
+ },
+ "oil-cooled-servo-stabilizer-60-75-kva": {
+  "fade": 0,
+  "source": "oil-cooled-servo-stabilizer-60-75-kva-studio.webp"
+ },
+ "outdoor-ip65-servo-stabilizer-10-50-kva": {
+  "fade": 0,
+  "source": "outdoor-ip65-servo-stabilizer-10-50-kva-studio.webp"
+ },
+ "single-phase-servo-stabilizer-5-20-kva": {
+  "fade": 0,
+  "source": "single-phase-servo-stabilizer-5-20-kva-studio.webp"
+ },
+ "three-phase-servo-stabilizer-100-kva": {
+  "fade": 0,
+  "source": "three-phase-servo-stabilizer-100-kva-studio.webp"
+ }
+}

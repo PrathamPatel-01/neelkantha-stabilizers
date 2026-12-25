@@ -12,6 +12,32 @@
   // Footer year
   document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
 
+  // ---- Initial page loader (first entry & reload; skipped on internal links) ----
+  const loader = document.getElementById('ns-loader');
+  if (loader) {
+    if (loader.classList.contains('is-hidden')) {
+      loader.remove();
+    } else {
+      let done = false;
+      const hideLoader = () => {
+        if (done) return;
+        done = true;
+        // Show the brand for a moment at least, counted from when the page started loading.
+        const minMs = reduceMotion ? 300 : 900;
+        setTimeout(() => {
+          loader.classList.add('is-hidden');
+          if (window.nsUnlockInput) window.nsUnlockInput(); // page can scroll again
+          setTimeout(() => loader.remove(), 500);
+        }, Math.max(0, minMs - performance.now()));
+      };
+      // The page is ready to look at once the HTML is in (this script is deferred) and the font
+      // is loaded. Do not wait for the Google Map, Tag Manager or images further down.
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(hideLoader, hideLoader);
+      else hideLoader();
+      setTimeout(hideLoader, 2500);
+    }
+  }
+
   // ---- Header: add a shadow once the page scrolls ----
   const headerEl = document.querySelector('.site-header');
   if (headerEl) {
@@ -19,6 +45,32 @@
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
   }
+
+  // ---- Page-change bar: a thin gold bar at the top while the next page loads ----
+  // Shown only after a short wait, so a prerendered (instant) page never flashes it.
+  const bar = document.createElement('div');
+  bar.className = 'nav-progress';
+  bar.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(bar);
+  let barWait;
+  let barGiveUp;
+  const stopBar = () => { clearTimeout(barWait); clearTimeout(barGiveUp); bar.classList.remove('is-active'); };
+  const startBar = () => {
+    stopBar();
+    barWait = setTimeout(() => bar.classList.add('is-active'), 150);
+    barGiveUp = setTimeout(stopBar, 15000); // e.g. the visitor pressed Stop
+  };
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest('a[href]');
+    if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin) return;
+    if (url.pathname === location.pathname && url.search === location.search) return; // same page, e.g. #quote
+    startBar();
+  });
+  // Back/forward restores the page from memory with the bar still on: clear it.
+  window.addEventListener('pageshow', stopBar);
 
   // ---- Scroll reveal: only for content below the first screen, so nothing visible blinks ----
   if (!reduceMotion && 'IntersectionObserver' in window) {
@@ -103,13 +155,6 @@
     }, { passive: true });
   }
 
-  // ---- Industries marquee pause ----
-  document.querySelectorAll('.marquee-toggle').forEach((b) => b.addEventListener('click', () => {
-    const paused = b.getAttribute('aria-pressed') !== 'true';
-    b.setAttribute('aria-pressed', String(paused));
-    b.closest('.marquee-section').classList.toggle('is-paused', paused);
-  }));
-
   // ---- Mobile menu ----
   const toggle = document.querySelector('.nav-toggle');
   const list = document.getElementById('nav-list');
@@ -127,6 +172,11 @@
       if (toggle.getAttribute('aria-expanded') === 'true' && !e.target.closest('.site-header')) setOpen(false);
     });
     window.matchMedia('(min-width: 1181px)').addEventListener('change', (m) => { if (m.matches) setOpen(false); });
+    // Close the menu as soon as a link in it is tapped, so it never shows over the next page
+    // during the page fade, or comes back open when the visitor presses Back.
+    list.addEventListener('click', (e) => { if (e.target.closest('a[href]')) setOpen(false); });
+    window.addEventListener('pageswap', () => setOpen(false));
+    window.addEventListener('pageshow', (e) => { if (e.persisted) setOpen(false); });
   }
 
   // ---- Product filter (homepage) ----
@@ -159,14 +209,186 @@
     thumbs.forEach((t) => t.addEventListener('click', () => {
       if (!reduceMotion && main.animate) main.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' });
       main.src = t.dataset.src;
-      const small = t.querySelector('img');
-      if (small) main.parentElement.style.setProperty('--bg', `url(${small.getAttribute('src')})`);
       main.srcset = t.dataset.srcset;
       main.alt = t.dataset.alt;
       main.width = Number(t.dataset.w);
       main.height = Number(t.dataset.h);
       thumbs.forEach((x) => x.setAttribute('aria-pressed', String(x === t)));
     }));
+  });
+
+  // ---- Drop-down lists ----
+  // A phone opens a plain <select> as a list over the whole screen. Show a short list under
+  // the field instead (ARIA "select-only combobox"). The real <select> stays in the form,
+  // hidden, and keeps the value, so the form and the calculator read it as before.
+  let closeOpenList = null;
+  const enhanceSelect = (sel) => {
+    if (!sel || !sel.id || sel.multiple || sel.size > 1 || sel.dataset.nsel) return;
+    sel.dataset.nsel = '1';
+    const label = document.querySelector(`label[for="${sel.id}"]`);
+    if (label && !label.id) label.id = `${sel.id}-label`;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'nsel';
+    const box = document.createElement('div');
+    box.className = 'nsel-box';
+    box.tabIndex = 0;
+    box.setAttribute('role', 'combobox');
+    box.setAttribute('aria-haspopup', 'listbox');
+    box.setAttribute('aria-expanded', 'false');
+    box.setAttribute('aria-controls', `${sel.id}-list`);
+    if (label) box.setAttribute('aria-labelledby', label.id);
+    box.innerHTML = '<span class="nsel-value"></span><svg class="nsel-chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
+    const valueEl = box.firstChild;
+    const list = document.createElement('ul');
+    list.className = 'nsel-list';
+    list.id = `${sel.id}-list`;
+    list.tabIndex = -1;
+    list.hidden = true;
+    list.setAttribute('role', 'listbox');
+    if (label) list.setAttribute('aria-labelledby', label.id);
+    const opts = [...sel.options].map((o, i) => {
+      const li = document.createElement('li');
+      li.id = `${sel.id}-opt-${i}`;
+      li.className = o.value === '' ? 'nsel-opt is-empty' : 'nsel-opt';
+      li.setAttribute('role', 'option');
+      li.innerHTML = '<span></span><svg class="nsel-tick" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+      li.firstChild.textContent = o.text;
+      list.appendChild(li);
+      return li;
+    });
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.append(sel, box, list);
+    sel.hidden = true;
+    sel.tabIndex = -1;
+
+    const isOpen = () => box.getAttribute('aria-expanded') === 'true';
+    const render = () => {
+      const i = sel.selectedIndex;
+      const o = sel.options[i];
+      valueEl.textContent = o ? o.text : '';
+      box.classList.toggle('is-empty', !o || o.value === '');
+      opts.forEach((li, k) => li.setAttribute('aria-selected', String(k === i)));
+    };
+    let active = 0;
+    const setActive = (i, scroll = true) => {
+      active = Math.max(0, Math.min(opts.length - 1, i));
+      opts.forEach((li, k) => li.classList.toggle('is-active', k === active));
+      box.setAttribute('aria-activedescendant', opts[active].id);
+      if (!scroll) return;
+      const li = opts[active];
+      if (li.offsetTop < list.scrollTop) list.scrollTop = li.offsetTop - 6;
+      else if (li.offsetTop + li.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = li.offsetTop + li.offsetHeight - list.clientHeight + 6;
+    };
+    // Open downwards, or upwards when the space below (above the phone's bottom bar) is too short.
+    const place = () => {
+      const r = box.getBoundingClientRect();
+      const head = document.querySelector('.site-header');
+      const top = head ? Math.max(0, head.getBoundingClientRect().bottom) : 0;
+      const bar = document.querySelector('.mobile-bar');
+      const bottom = bar && bar.getClientRects().length ? bar.getBoundingClientRect().top : window.innerHeight;
+      const below = bottom - r.bottom - 16;
+      const above = r.top - top - 16;
+      const want = Math.min(list.scrollHeight, 320);
+      const up = below < want && above > below;
+      list.classList.toggle('is-up', up);
+      list.style.maxHeight = `${Math.max(132, Math.min(320, up ? above : below))}px`;
+    };
+    const close = () => {
+      if (!isOpen()) return;
+      box.setAttribute('aria-expanded', 'false');
+      box.removeAttribute('aria-activedescendant');
+      wrap.classList.remove('is-open');
+      list.hidden = true;
+      if (closeOpenList === close) closeOpenList = null;
+    };
+    const open = (at) => {
+      if (!isOpen()) {
+        if (closeOpenList) closeOpenList();
+        list.hidden = false;
+        list.style.maxHeight = '';
+        place();
+        box.setAttribute('aria-expanded', 'true');
+        wrap.classList.add('is-open');
+        closeOpenList = close;
+      }
+      setActive(at == null ? Math.max(0, sel.selectedIndex) : at);
+    };
+    const choose = (i) => {
+      if (i !== sel.selectedIndex) {
+        sel.selectedIndex = i;
+        sel.dispatchEvent(new Event('input', { bubbles: true }));
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      render();
+    };
+
+    // Type a letter to jump to the option that starts with it.
+    let typed = '';
+    let typedAt = 0;
+    const typeAhead = (ch) => {
+      const now = Date.now();
+      typed = now - typedAt > 700 ? ch : typed + ch;
+      typedAt = now;
+      const q = typed.toLowerCase();
+      const from = (isOpen() ? active : sel.selectedIndex) + (typed.length === 1 ? 1 : 0);
+      for (let k = 0; k < opts.length; k += 1) {
+        const i = (from + k) % opts.length;
+        if (sel.options[i].text.toLowerCase().startsWith(q)) return i;
+      }
+      return -1;
+    };
+
+    box.addEventListener('click', () => (isOpen() ? close() : open()));
+    box.addEventListener('blur', (e) => { if (!list.contains(e.relatedTarget)) close(); });
+    box.addEventListener('keydown', (e) => {
+      const k = e.key;
+      const typing = Date.now() - typedAt < 700;
+      if (k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && (k !== ' ' || typing)) {
+        e.preventDefault();
+        const i = typeAhead(k);
+        if (i < 0) return;
+        if (isOpen()) setActive(i); else choose(i);
+        return;
+      }
+      if (!isOpen()) {
+        if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Enter' || k === ' ') { e.preventDefault(); open(); }
+        else if (k === 'Home') { e.preventDefault(); open(0); }
+        else if (k === 'End') { e.preventDefault(); open(opts.length - 1); }
+        return;
+      }
+      if (e.altKey && k === 'ArrowUp') { e.preventDefault(); choose(active); close(); }
+      else if (k === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+      else if (k === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+      else if (k === 'Home') { e.preventDefault(); setActive(0); }
+      else if (k === 'End') { e.preventDefault(); setActive(opts.length - 1); }
+      else if (k === 'PageDown') { e.preventDefault(); setActive(active + 8); }
+      else if (k === 'PageUp') { e.preventDefault(); setActive(active - 8); }
+      else if (k === 'Enter' || k === ' ') { e.preventDefault(); choose(active); close(); }
+      else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+      else if (k === 'Tab') { choose(active); close(); }
+    });
+    list.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus on the field
+    list.addEventListener('click', (e) => {
+      const li = e.target.closest('[role="option"]');
+      if (!li) return;
+      choose(opts.indexOf(li));
+      close();
+      box.focus({ preventScroll: true });
+    });
+    list.addEventListener('mousemove', (e) => {
+      const li = e.target.closest('[role="option"]');
+      if (li && opts.indexOf(li) !== active) setActive(opts.indexOf(li), false);
+    });
+    if (label) label.addEventListener('click', (e) => { e.preventDefault(); box.focus(); });
+    sel.addEventListener('change', render); // also when other code sets the value
+    window.addEventListener('pageshow', render); // Back restores the old choice
+    render();
+  };
+  document.querySelectorAll('select').forEach(enhanceSelect);
+  // A tap outside closes the list (phones do not always move focus on a tap).
+  document.addEventListener('pointerdown', (e) => {
+    if (closeOpenList && !e.target.closest('.nsel.is-open')) closeOpenList();
   });
 
   // ---- Quote form ----
@@ -178,7 +400,10 @@
     const a = e.target.closest('[data-quote]');
     if (!a || !form) return;
     const interest = field('interest');
-    if (interest && [...interest.options].some((o) => o.value === a.dataset.quote || o.text === a.dataset.quote)) interest.value = a.dataset.quote;
+    if (interest && [...interest.options].some((o) => o.value === a.dataset.quote || o.text === a.dataset.quote)) {
+      interest.value = a.dataset.quote;
+      interest.dispatchEvent(new Event('change', { bubbles: true })); // the drop-down shows it
+    }
     if (a.dataset.kva) field('kva').value = a.dataset.kva;
     // Let the anchor scroll, then move focus to the first empty required field
     setTimeout(() => (field('name').value ? field('phone') : field('name')).focus({ preventScroll: true }), 350);
@@ -291,12 +516,13 @@
     const addRow = (name = '', qty = 1, val = '', unit = 'kW') => {
       n += 1;
       const tr = document.createElement('tr');
-      tr.innerHTML = `<td><label class="visually-hidden" for="cm-${n}">Machine ${n} name</label><input id="cm-${n}" type="text" value="${name}" placeholder="e.g. CNC lathe"></td>
-        <td><label class="visually-hidden" for="cq-${n}">Machine ${n} quantity</label><input id="cq-${n}" type="number" inputmode="numeric" min="1" step="1" value="${qty}" placeholder="Qty" data-q></td>
-        <td><label class="visually-hidden" for="cv-${n}">Machine ${n} rating</label><input id="cv-${n}" type="number" inputmode="decimal" min="0" step="any" value="${val}" placeholder="Rating" data-v></td>
-        <td><label class="visually-hidden" for="cu-${n}">Machine ${n} unit</label><select id="cu-${n}" data-u>${['kW', 'HP', 'KVA', 'Amps'].map((u) => `<option${u === unit ? ' selected' : ''}>${u}</option>`).join('')}</select></td>
-        <td><button type="button" class="calc-remove" aria-label="Remove machine ${n}">×</button></td>`;
+      tr.innerHTML = `<td data-label="Machine"><label class="visually-hidden" for="cm-${n}">Machine ${n} name</label><input id="cm-${n}" type="text" value="${name}" placeholder="e.g. CNC lathe" autocomplete="off"></td>
+        <td data-label="Qty"><label class="visually-hidden" for="cq-${n}">Machine ${n} quantity</label><input id="cq-${n}" type="number" inputmode="numeric" min="1" step="1" value="${qty}" data-q></td>
+        <td data-label="Rating"><label class="visually-hidden" for="cv-${n}">Machine ${n} rating</label><input id="cv-${n}" type="number" inputmode="decimal" min="0" step="any" value="${val}" placeholder="e.g. 7.5" data-v></td>
+        <td data-label="Unit"><label class="visually-hidden" for="cu-${n}">Machine ${n} unit</label><select id="cu-${n}" data-u>${['kW', 'HP', 'KVA', 'Amps'].map((u) => `<option${u === unit ? ' selected' : ''}>${u}</option>`).join('')}</select></td>
+        <td><button type="button" class="calc-remove" aria-label="Remove machine ${n}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button></td>`;
       rows.appendChild(tr);
+      enhanceSelect(tr.querySelector('select'));
       return tr;
     };
     // Only redraw when the result changes: a blur fires `change`, and redrawing then would swallow the click on the button.
@@ -323,17 +549,21 @@
         else k = ((phase === 3 ? Math.sqrt(3) : 1) * volts * v) / 1000;
         kva += q * k;
       });
-      if (!count) { show('<p class="muted">Enter at least one machine rating to see the result.</p>'); return; }
+      const phaseName = phase === 3 ? 'Three phase, 415V' : 'Single phase, 230V';
+      const readout = (value, unit, note, label) => `<div class="calc-readout${value === '&ndash;' ? ' is-empty' : ''}"><p class="calc-readout-label">${label}</p><p class="calc-readout-value">${value} <small>${unit}</small></p><p class="calc-readout-note">${note}</p></div>`;
+      if (!count) {
+        show(`${readout('&ndash;', 'KVA', phaseName, 'Your rating')}<div class="calc-detail"><p>Enter the rating of at least one machine. The KVA you need appears here.</p></div>`);
+        return;
+      }
       const need = kva * (1 + m / 100);
       const rating = RATINGS[phase].find((r) => r >= need);
       const [label, href] = pick(phase, need);
-      const summary = `Load ${fmt(kva)} KVA, with ${m}% margin ${fmt(need)} KVA`;
+      const summary = `Connected load ${fmt(kva)} KVA. With ${m}% margin: ${fmt(need)} KVA.`;
       show(rating
-        ? `<p class="calc-big"><strong>${rating} KVA</strong> ${phase === 3 ? 'three' : 'single'} phase</p>
-           <p>${summary}. Suggested model: <a href="${href}">${label}</a>.</p>
-           <p class="btn-row"><a class="btn btn-primary btn-sm" href="#quote" data-calc-use="${rating} KVA">Use ${rating} KVA in my quote</a></p>
-           <p class="small muted">A guide only. Starting current, diversity and supply conditions change the final rating; our engineer confirms it free.</p>`
-        : `<p class="calc-big"><strong>${fmt(need)} KVA</strong></p><p>${summary}. That is above our standard ${phase === 3 ? '500 KVA' : 'single phase'} range: <a href="#quote">send us your load list</a> and we will tell you what we can build.</p>`);
+        ? `${readout(rating, 'KVA', phaseName, 'Recommended rating')}<div class="calc-detail"><p>${summary}</p><p>Suggested model: <a href="${href}">${label}</a></p>
+           <p><a class="btn btn-gold btn-sm" href="#quote" data-calc-use="${rating} KVA">Use ${rating} KVA in my quote</a></p>
+           <p class="calc-note">A guide only. Starting current, diversity and supply conditions change the final rating; we confirm it free.</p></div>`
+        : `${readout(fmt(need), 'KVA', phaseName, 'Load with margin')}<div class="calc-detail"><p>${summary}</p><p>That is above our standard ${phase === 3 ? '500 KVA' : 'single phase'} range. <a href="#quote">Send us your load list</a> and we will tell you what we can build.</p></div>`);
     };
     addRow('', 1, '', 'kW');
     calc.addEventListener('input', compute);
@@ -352,7 +582,10 @@
       if (!use || !form) return;
       field('kva').value = use.dataset.calcUse;
       const ph = field('phase');
-      if (ph) ph.value = calc.querySelector('input[name="cphase"]:checked').value === '3' ? 'Three phase (415V)' : 'Single phase (230V)';
+      if (ph) {
+        ph.value = calc.querySelector('input[name="cphase"]:checked').value === '3' ? 'Three phase (415V)' : 'Single phase (230V)';
+        ph.dispatchEvent(new Event('change', { bubbles: true }));
+      }
       track('kva_calculator_use', { kva: use.dataset.calcUse });
       setTimeout(() => (field('name').value ? field('phone') : field('name')).focus({ preventScroll: true }), 350);
     });
@@ -368,4 +601,32 @@
     else if (href.includes('wa.me/')) track('whatsapp_click', { link_url: location.pathname });
     else if (href.startsWith('mailto:')) track('email_click', { link_url: location.pathname });
   });
+
+  // ---- Google map embeds ----
+  const maps = document.querySelectorAll('.map-wrap iframe');
+  if (maps.length) {
+    // The embed draws its tiles for the pixel density it loaded with. When that changes later
+    // (browser zoom, a window moved to another screen, phone mode in DevTools) it keeps the old
+    // drawing, squeezed into a corner. Reload it once the density changes.
+    let drawnAt = devicePixelRatio;
+    const redrawIfDensityChanged = () => {
+      if (devicePixelRatio === drawnAt) return;
+      drawnAt = devicePixelRatio;
+      maps.forEach((f) => { if (f.src) f.src = f.src; });
+    };
+    addEventListener('resize', redrawIfDensityChanged);
+    if ('ResizeObserver' in window) {
+      const ro = new ResizeObserver(redrawIfDensityChanged);
+      maps.forEach((f) => ro.observe(f));
+    }
+    // Show the gold focus ring only when the map was reached with Tab, not after a tap or click.
+    // Focus moving into the map makes this window lose focus; Tab just before means keyboard.
+    let tabbedAt = 0;
+    document.addEventListener('keydown', (e) => { if (e.key === 'Tab') tabbedAt = Date.now(); });
+    addEventListener('blur', () => setTimeout(() => {
+      const f = document.activeElement;
+      if (f && f.matches('.map-wrap iframe')) f.parentElement.classList.toggle('kbd-focus', Date.now() - tabbedAt < 600);
+    }));
+    addEventListener('focus', () => document.querySelectorAll('.map-wrap.kbd-focus').forEach((w) => w.classList.remove('kbd-focus')));
+  }
 })();

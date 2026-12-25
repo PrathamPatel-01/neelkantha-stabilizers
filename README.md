@@ -28,8 +28,20 @@ node _build/check.mjs   # must report 0 errors: links, images, titles, H1, canon
 `CONTENT-CHECKLIST.md` is regenerated on every build. It lists what the owner confirmed and the values
 that still need proof before they go on the site. Never publish a number or claim that is not confirmed.
 
-New product photos: drop them in `_build/source-images/`, add a line to the `MAP` in `_build/images.py`, then
-run `python _build/images.py` (needs Pillow). It writes hyphenated WebP files in three sizes to `assets/img/`.
+Product images are studio shots made from the real photos: the product is cut out of its background,
+upscaled, colour-corrected and placed on a clean white-grey studio background with a floor shadow and a
+small Neelkantha Stabilizers mark (4:3, like the product cards). Sources are the owner's product renders
+(`_build/source-images/*-studio.webp`), cleaned of the AI mark, other brands, and any rating plate or
+display reading that disagrees with the product page. A product with no photo shows `photo-on-request`,
+never another product's picture.
+
+New product photo:
+1. Drop it in `_build/source-images/` and add a line to the `MAP` in `_build/images.py`.
+2. `python _build/cutouts.py <slug>`: cuts it out once (needs `pip install rembg torch transformers`;
+   the first run downloads about 1 GB of models; a GPU helps). If the product is cut off by the photo
+   frame, add a fix for it in `FIX` in that file. Check the result in `_build/source-images/cutouts/`.
+3. `python _build/images.py` (needs Pillow and numpy): writes the studio WebP files in three sizes,
+   the OG image and logos to `assets/img/`. Then run the build and the check.
 
 ## Preview locally
 
