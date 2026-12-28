@@ -10,6 +10,15 @@
   src: url(/assets/fonts/inter-latin-var.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+/* Space Grotesk (SIL Open Font License), self-hosted variable font, Latin subset, weights 300–700. Used for tags only. */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url(/assets/fonts/space-grotesk-latin-var.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 :root {
   interpolate-size: allow-keywords;
   --ink: #0b0b0c;
@@ -44,7 +53,9 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 16px); }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 16px); -webkit-tap-highlight-color: transparent; } /* no blue flash on tap, anywhere; each control has its own pressed state */
+/* Controls are pressed, not read: a long press must not select their text and paint it blue. */
+button, summary, .btn, .stretched, .nav-list a, .footer-social a, .mobile-bar a, .filter-btn, .model-tile { -webkit-user-select: none; user-select: none; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 /* While the loader shows, the reload jump back to the old position must be instant, not a slide behind the glass. */
 html.ns-loading { scroll-behavior: auto; }
@@ -283,8 +294,7 @@ main:focus { outline: none; }
 .section-head.center { max-width: 920px; margin-inline: auto; text-align: center; }
 .section-head p:last-child { color: var(--muted); font-size: 1.1rem; }
 .section-dark .section-head p:last-child { color: var(--on-dark-muted); }
-.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-ink); margin: 0 0 1rem; }
-.eyebrow::before { content: ''; width: 18px; height: 2px; border-radius: 2px; background: currentColor; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: 'Space Grotesk', var(--font); font-size: .8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-ink); margin: 0 0 1rem; }
 .section-dark .eyebrow, .cta-band .eyebrow { color: var(--gold-hi); }
 .grid { display: grid; gap: clamp(16px, 2vw, 24px); }
 .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -346,9 +356,10 @@ ul.grid { list-style: none; padding: 0; margin: 0; }
 .filter-btn:hover { color: var(--ink); }
 .filter-btn[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(16, 16, 20, .08), 0 0 0 1px rgba(16, 16, 20, .04); }
 @media (max-width: 640px) {
-  .filter-bar { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 2px; padding: 4px; margin-bottom: 24px; border-radius: 999px; }
-  .filter-bar::-webkit-scrollbar { display: none; }
-  .filter-btn { flex: none; min-height: 38px; padding: 7px 14px; font-size: .88rem; }
+  /* All five filters stay in view, no sideways scroll: six-column grid, three equal on row one, two equal on row two. */
+  .filter-bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; width: 100%; padding: 4px; margin-bottom: 24px; border-radius: 22px; }
+  .filter-btn { grid-column: span 2; min-width: 0; min-height: 40px; padding: 7px 6px; font-size: .88rem; }
+  .filter-btn:nth-child(n+4) { grid-column: span 3; }
 }
 
 .feature { position: relative; padding: 30px; border-radius: var(--radius-lg); background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow-sm); transition: transform .4s var(--ease-out), box-shadow .4s var(--ease-out); }
@@ -411,16 +422,15 @@ ul.grid { list-style: none; padding: 0; margin: 0; }
 .spec-table tbody tr:hover { background: #fafafb; }
 .spec-table tbody th { font-weight: 500; color: var(--muted); width: 42%; }
 .spec-table thead th { background: var(--mist); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-.model-table tbody th { color: var(--ink); font-weight: 700; width: auto; white-space: nowrap; }
-.model-table td:last-child { text-align: right; }
-@media (max-width: 560px) {
-  .model-table thead { display: none; }
-  .model-table tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
-  .model-table tr:last-child { border-bottom: 0; }
-  .model-table th, .model-table td { padding: 0; border: 0; }
-  .model-table td:nth-child(2), .model-table td:nth-child(3) { grid-column: 1; color: var(--muted); font-size: .9rem; }
-  .model-table td:last-child { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
-}
+/* Capacities and models: one tile per rating; tiles wrap to the next row, so nothing scrolls sideways. */
+.model-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin: 1rem 0 0; padding: 0; list-style: none; }
+.model-tile { display: flex; flex-direction: column; gap: 4px; padding: 22px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.model-kva { margin: 0; font-size: 1.3rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; color: var(--ink); overflow-wrap: anywhere; }
+.model-meta { margin: 0; font-size: .9rem; color: var(--muted); }
+.model-tile .btn { margin-top: 14px; align-self: stretch; }
+@media (max-width: 560px) { .model-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .model-tile { padding: 18px 16px; } .model-kva { font-size: 1.12rem; } .model-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* One rating only (e.g. 10–50 KVA, rated to your load): a single wider tile, button on the right, not a lone narrow card. */
+@media (min-width: 561px) { .model-grid:has(> :only-child) { grid-template-columns: minmax(0, 620px); } .model-grid > .model-tile:only-child { display: grid; grid-template-columns: 1fr auto; column-gap: 24px; align-items: center; } .model-tile:only-child > p { grid-column: 1; } .model-tile:only-child .btn { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0; } }
 .check-list { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 14px; }
 .check-list li { display: flex; gap: 14px; align-items: flex-start; }
 .check-list .i { width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: var(--gold-soft); color: var(--gold-ink); margin-top: .05em; }
@@ -485,6 +495,7 @@ ul.grid { list-style: none; padding: 0; margin: 0; }
 /* ---------- quote form ---------- */
 .quote-section { position: relative; background: radial-gradient(700px 360px at 100% 0%, rgba(226, 196, 112, .22), transparent 65%), var(--mist); border-top: 1px solid var(--line); }
 .quote-grid { display: grid; grid-template-columns: .85fr 1.15fr; gap: clamp(32px, 6vw, 80px); align-items: start; }
+.quote-grid > * { min-width: 0; } /* a long product name in the drop-down must not widen the page */
 .quote-copy p { color: var(--muted); font-size: 1.08rem; }
 .contact-list { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; gap: 18px; }
 .contact-list li { display: flex; gap: 16px; align-items: flex-start; min-width: 0; }
@@ -576,12 +587,18 @@ ul.grid { list-style: none; padding: 0; margin: 0; }
 @media (max-width: 760px) {
   .wa-float { display: none; }
   body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
-  .mobile-bar { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 6px; position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 95; padding: 6px; border-radius: 20px; background: rgba(255, 255, 255, .9); backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8); border: 1px solid var(--line); box-shadow: 0 16px 40px -12px rgba(16, 16, 20, .3); }
+  .mobile-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 95; padding: 6px; border-radius: 20px; background: rgba(255, 255, 255, .9); backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8); border: 1px solid var(--line); box-shadow: 0 16px 40px -12px rgba(16, 16, 20, .3); }
   .mobile-bar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; border-radius: 14px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: .78rem; }
   .mobile-bar a:active { background: var(--mist); }
-  .mobile-bar .i { width: 22px; height: 22px; }
+  /* Three equal cells, each icon in the same 24px box with the same line weight, label under it. */
+  .mobile-bar a { gap: 4px; }
+  .mobile-bar .i { width: 24px; height: 24px; stroke-width: 1.8; }
   .mobile-bar .mb-wa .i { color: var(--wa); }
-  .mobile-bar .mb-quote { background: var(--ink); color: #fff; flex-direction: row; gap: 8px; font-size: .92rem; }
+  /* Same visible ink size: the handset with waves fills its box (21/24), the round bubble less (17/24).
+     Scale each to about 19px of ink and set the stroke so it still draws 1.8px after scaling. */
+  .mobile-bar .mb-call .i { transform: scale(.9); stroke-width: 2; }
+  .mobile-bar .mb-wa .i { transform: scale(1.06); stroke-width: 1.7; }
+  .mobile-bar .mb-quote { background: var(--ink); color: #fff; }
   .mobile-bar .mb-quote .i { color: var(--gold-hi); }
 }
 
@@ -740,6 +757,8 @@ html { scrollbar-gutter: stable; }
 ::view-transition-new(root) { animation: page-in .24s var(--ease-out) .1s both; }
 @keyframes page-out { to { opacity: 0; } }
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+/* Same fade, for a page that loaded in a background tab (thank-you page behind WhatsApp). */
+.ns-page-in { animation: page-in .3s var(--ease-out) both; }
 /* Gold bar at the top while the next page is on its way (shown by site.js only if it takes a moment). */
 .nav-progress { position: fixed; top: 0; left: 0; right: 0; z-index: 300; height: 3px; pointer-events: none; transform-origin: 0 50%; transform: scaleX(0); opacity: 0; background: linear-gradient(90deg, var(--gold-ink), var(--gold), var(--gold-hi)); box-shadow: 0 0 10px rgba(201, 168, 79, .7); transition: opacity .2s var(--ease); }
 .nav-progress.is-active { opacity: 1; transform: scaleX(.92); transition: transform 8s cubic-bezier(.08, .8, .2, 1), opacity .15s var(--ease); }

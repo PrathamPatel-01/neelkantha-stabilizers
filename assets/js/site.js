@@ -74,7 +74,7 @@
 
   // ---- Scroll reveal: only for content below the first screen, so nothing visible blinks ----
   if (!reduceMotion && 'IntersectionObserver' in window) {
-    const targets = document.querySelectorAll('main .section-head, main .grid > *, main .bento > *, main .faq-item, main .split > *, main .steps > li, main .callout, main .quote-copy, main .quote-form, .trust-bar > li, .cta-inner, .hero-stage-wrap');
+    const targets = document.querySelectorAll('main .section-head, main .grid > *, main .bento > *, main .faq-item, main .split > *, main .steps > li, main .callout:not([data-ty-box]), main .quote-copy, main .quote-form, .trust-bar > li, .cta-inner, .hero-stage-wrap');
     const io = new IntersectionObserver((entries) => {
       entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); } });
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
@@ -434,7 +434,6 @@
     if (d.application) lines.push(`Application: ${d.application}`);
     if (d.interest) lines.push(`Interested in: ${d.interest}`);
     if (d.message) lines.push(`Message: ${d.message}`);
-    lines.push(`Page: ${d.page}`);
     return lines.join('\n');
   };
   const waUrl = (text) => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
@@ -473,6 +472,18 @@
   // ---- Thank-you page ----
   const tyBox = document.querySelector('[data-ty-box]');
   if (tyBox) {
+    // WhatsApp opens over this tab, so this page loads out of sight and the browser skips the
+    // usual page fade. Play the same fade when the visitor comes back to the tab.
+    const main = document.querySelector('main');
+    if (main && !reduceMotion && document.visibilityState === 'hidden') {
+      const onShow = () => {
+        if (document.visibilityState !== 'visible') return;
+        document.removeEventListener('visibilitychange', onShow);
+        main.addEventListener('animationend', () => main.classList.remove('ns-page-in'), { once: true });
+        main.classList.add('ns-page-in');
+      };
+      document.addEventListener('visibilitychange', onShow);
+    }
     let text = null;
     try { text = sessionStorage.getItem(STORE_KEY); } catch { /* ignore */ }
     const lead = document.querySelector('[data-ty-lead]');

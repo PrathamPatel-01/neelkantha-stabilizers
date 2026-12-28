@@ -329,7 +329,7 @@ function footer() {
   </div>
 </footer>
 <div class="mobile-bar" aria-label="Quick contact">
-  <a href="tel:${SITE.phones[0].tel}">${icon('phone')}<span>Call</span></a>
+  <a class="mb-call" href="tel:${SITE.phones[0].tel}">${icon('phone')}<span>Call</span></a>
   <a href="${waLink('Hi Neelkantha Stabilizers, I need a stabilizer quote.')}" target="_blank" rel="noopener" class="mb-wa">${icon('whatsapp')}<span>WhatsApp</span></a>
   <a href="/contact/#quote" class="mb-quote">${icon('three')}<span>Quote</span></a>
 </div>
@@ -972,12 +972,9 @@ for (const p of PRODUCTS) {
 <section class="section" aria-labelledby="models-h">
   <div class="container">
     <h2 id="models-h">Capacities and models</h2>
-    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="models-h">
-      <table class="spec-table model-table">
-        <thead><tr><th scope="col">Rating</th><th scope="col">Phase</th><th scope="col">Cooling</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
-        <tbody>${p.models.map((m) => `<tr><th scope="row">${m}</th><td>${p.modelPhase}</td><td>${p.modelCooling}</td><td><a class="btn btn-outline btn-sm" href="#quote" data-quote="${esc(p.name)}" data-kva="${esc(m)}">Request quote<span class="visually-hidden"> for ${esc(m)}</span></a></td></tr>`).join('')}</tbody>
-      </table>
-    </div>
+    <ul class="model-grid" aria-labelledby="models-h">
+      ${p.models.map((m) => `<li class="model-tile"><p class="model-kva">${m}</p><p class="model-meta">${p.modelPhase}</p><p class="model-meta">${p.modelCooling}</p><a class="btn btn-outline btn-sm" href="#quote" data-quote="${esc(p.name)}" data-kva="${esc(m)}">Request quote<span class="visually-hidden"> for ${esc(m)}</span></a></li>`).join('')}
+    </ul>
   </div>
 </section>
 ${featured}
