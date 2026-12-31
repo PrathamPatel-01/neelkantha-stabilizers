@@ -192,6 +192,9 @@ def main():
     wide.resize((198, 88), Image.LANCZOS).save(OUT / "logo-wide.webp", "WEBP", quality=90)
     # Transparent gold monogram for the header and footer (no black box). 3x the 44px display height.
     gold_mark.resize((round(gold_mark.width * 132 / gold_mark.height), 132), Image.LANCZOS).save(OUT / "logo-mark.webp", "WEBP", quality=92, method=6)
+    # 1x and 2x copies so normal screens do not download the 3x file (srcset in build.mjs).
+    for h, name in ((44, "logo-mark-1x.webp"), (88, "logo-mark-2x.webp")):
+        gold_mark.resize((round(gold_mark.width * h / gold_mark.height), h), Image.LANCZOS).save(OUT / name, "WEBP", quality=92, method=6)
     gold_mark.resize((round(gold_mark.width * 512 / gold_mark.height), 512), Image.LANCZOS).save(OUT / "logo-mark.png", optimize=True)
     mark.resize((180, 180), Image.LANCZOS).save(ROOT / "apple-touch-icon.png", optimize=True)
     mark.resize((48, 48), Image.LANCZOS).save(ROOT / "favicon.png", optimize=True)

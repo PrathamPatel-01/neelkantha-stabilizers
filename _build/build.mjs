@@ -263,7 +263,7 @@ function header(current) {
 <header class="site-header" id="top">
   <div class="container header-inner">
     <a class="brand" href="/" aria-label="${SITE.name}, home">
-      <img class="brand-mark" src="/assets/img/logo-mark.webp" width="59" height="44" alt="">
+      <img class="brand-mark" src="/assets/img/logo-mark-1x.webp" srcset="/assets/img/logo-mark-1x.webp 1x, /assets/img/logo-mark-2x.webp 2x, /assets/img/logo-mark.webp 3x" width="59" height="44" alt="">
       <span class="brand-text">Neelkantha <span>Stabilizers</span></span>
     </a>
     <nav class="main-nav" aria-label="Main">
@@ -292,7 +292,7 @@ function footer() {
   return `<footer class="site-footer">
   <div class="container footer-grid">
     <div class="footer-brand">
-      <a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo-mark.webp" width="59" height="44" alt=""><span class="brand-text">Neelkantha <span>Stabilizers</span></span></a>
+      <a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo-mark-1x.webp" srcset="/assets/img/logo-mark-1x.webp 1x, /assets/img/logo-mark-2x.webp 2x, /assets/img/logo-mark.webp 3x" width="59" height="44" alt=""><span class="brand-text">Neelkantha <span>Stabilizers</span></span></a>
       <p>Servo voltage stabilizer manufacturer in Odhav, Ahmedabad. Air and oil cooled stabilizers from 5 to 500 KVA, auto and isolation transformers, installation and AMC.</p>
       <address>
         <a href="${SITE.maps}" rel="noopener" target="_blank">${icon('pin')}<span>${SITE.address.line1}, ${SITE.address.line2}, ${SITE.address.city}, ${SITE.address.region} ${SITE.address.postcode}</span></a>
@@ -556,7 +556,7 @@ ${p.path === '/' ? `<meta name="google-site-verification" content="${SITE.google
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-${preload}
+${p.body.includes('class="eyebrow') ? '<link rel="preload" href="/assets/fonts/space-grotesk-latin-var.woff2" as="font" type="font/woff2" crossorigin>\n' : ''}${preload}
 <link rel="stylesheet" href="/assets/css/site.css?v=${ASSET_V}">
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${SITE.gtm}');</script>
 ${ld}
