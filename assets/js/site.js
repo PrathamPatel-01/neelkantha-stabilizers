@@ -510,19 +510,21 @@
     const pf = calc.querySelector('#c-pf');
     const margin = calc.querySelector('#c-margin');
     const RATINGS = {
-      1: [5, 7.5, 10, 15, 20],
+      1: [10, 15, 20],
       3: [10, 15, 20, 25, 30, 40, 50, 60, 70, 75, 80, 100, 125, 150, 200, 300, 400, 450, 500],
     };
     const pick = (phase, kva) => {
       if (phase === 1) {
-        if (kva <= 20) return ['Single Phase Servo Stabilizer 5–20 KVA', '/servo-voltage-stabilizer/single-phase-5-20-kva/'];
+        if (kva <= 20) return ['Single Phase Servo Stabilizer 10–20 KVA', '/servo-voltage-stabilizer/single-phase-10-20-kva/'];
         return ['a three phase supply (single phase tops out at 20 KVA)', '/servo-voltage-stabilizer/three-phase/'];
       }
       if (kva <= 50) return ['Indoor Air Cooled Servo Stabilizer 10–50 KVA', '/servo-voltage-stabilizer/air-cooled-indoor-10-50-kva/'];
       if (kva <= 80) return ['Air Cooled 60–80 KVA or Oil Cooled 60–75 KVA', '/servo-voltage-stabilizer/three-phase/'];
       if (kva <= 150) return ['Oil Cooled Servo Stabilizer 100–150 KVA', '/servo-voltage-stabilizer/oil-cooled-100-150-kva/'];
-      return ['Oil Cooled Servo Stabilizer 200–500 KVA', '/servo-voltage-stabilizer/oil-cooled-200-500-kva/'];
+      return ['Oil Cooled Servo Stabilizer 200–2500 KVA', '/servo-voltage-stabilizer/oil-cooled-200-2500-kva/'];
     };
+    // Heavy duty units above 500 KVA are built to the load (no fixed list of ratings), up to 2500 KVA.
+    const HEAVY_MAX = 2500;
     let n = 0;
     const addRow = (name = '', qty = 1, val = '', unit = 'kW') => {
       n += 1;
@@ -570,11 +572,16 @@
       const rating = RATINGS[phase].find((r) => r >= need);
       const [label, href] = pick(phase, need);
       const summary = `Connected load ${fmt(kva)} KVA. With ${m}% margin: ${fmt(need)} KVA.`;
+      const heavy = !rating && phase === 3 && need <= HEAVY_MAX;
       show(rating
         ? `${readout(rating, 'KVA', phaseName, 'Recommended rating')}<div class="calc-detail"><p>${summary}</p><p>Suggested model: <a href="${href}">${label}</a></p>
            <p><a class="btn btn-gold btn-sm" href="#quote" data-calc-use="${rating} KVA">Use ${rating} KVA in my quote</a></p>
            <p class="calc-note">A guide only. Starting current, diversity and supply conditions change the final rating; we confirm it free.</p></div>`
-        : `${readout(fmt(need), 'KVA', phaseName, 'Load with margin')}<div class="calc-detail"><p>${summary}</p><p>That is above our standard ${phase === 3 ? '500 KVA' : 'single phase'} range. <a href="#quote">Send us your load list</a> and we will tell you what we can build.</p></div>`);
+        : heavy
+        ? `${readout(fmt(need), 'KVA', phaseName, 'Load with margin')}<div class="calc-detail"><p>${summary}</p><p>Suggested model: <a href="${href}">${label}</a>, built to your load.</p>
+           <p><a class="btn btn-gold btn-sm" href="#quote" data-calc-use="${fmt(need)} KVA">Use ${fmt(need)} KVA in my quote</a></p>
+           <p class="calc-note">A guide only. Starting current, diversity and supply conditions change the final rating; we confirm it free.</p></div>`
+        : `${readout(fmt(need), 'KVA', phaseName, 'Load with margin')}<div class="calc-detail"><p>${summary}</p><p>That is above our standard ${phase === 3 ? '2500 KVA' : 'single phase'} range. <a href="#quote">Send us your load list</a> and we will tell you what we can build.</p></div>`);
     };
     addRow('', 1, '', 'kW');
     calc.addEventListener('input', compute);

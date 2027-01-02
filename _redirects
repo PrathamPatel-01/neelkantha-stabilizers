@@ -22,3 +22,9 @@
 /images/servo-stabilizer-showcase.png  /assets/img/og-servo-voltage-stabilizer.jpg  301!
 /styles.css               /assets/css/site.css  301!
 /script.js                /assets/js/site.js  301!
+
+# Product pages renamed when the range changed (2027-01-02)
+/servo-voltage-stabilizer/single-phase-5-20-kva    /servo-voltage-stabilizer/single-phase-10-20-kva/  301!
+/servo-voltage-stabilizer/single-phase-5-20-kva/   /servo-voltage-stabilizer/single-phase-10-20-kva/  301!
+/servo-voltage-stabilizer/oil-cooled-200-500-kva   /servo-voltage-stabilizer/oil-cooled-200-2500-kva/  301!
+/servo-voltage-stabilizer/oil-cooled-200-500-kva/  /servo-voltage-stabilizer/oil-cooled-200-2500-kva/  301!

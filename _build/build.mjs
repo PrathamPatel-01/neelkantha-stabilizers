@@ -72,6 +72,9 @@ const productBy = (slug) => {
 const productUrl = (p) => (p.group === 'servo' ? `/servo-voltage-stabilizer/${p.slug}/` : `/transformers/${p.slug}/`);
 const industryBy = (slug) => INDUSTRIES.find((x) => x.slug === slug);
 const waLink = (text) => `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(text)}`;
+// Both numbers and both emails, each on one line with a small label (Sales / Office) after it.
+const phoneLines = () => SITE.phones.map((ph) => `<span class="ct-line"><a href="tel:${ph.tel}">${ph.label}</a><span class="ct-role">${ph.role}</span></span>`).join('');
+const emailLines = () => SITE.emails.map((em, i) => `<span class="ct-line"><a href="mailto:${em}">${mailText(em)}</a><span class="ct-role">${SITE.emailRoles[i]}</span></span>`).join('');
 
 const HANDSET = 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z';
 const ICONS = {
@@ -168,7 +171,7 @@ const orgGraph = () => ({
       '@id': ORG_ID,
       name: SITE.name,
       alternateName: SITE.altName,
-      description: 'Manufacturer, supplier and service provider of air cooled and oil cooled servo voltage stabilizers (5–500 KVA), auto transformers and isolation transformers in Odhav, Ahmedabad, Gujarat.',
+      description: 'Manufacturer, supplier and service provider of air cooled and oil cooled servo voltage stabilizers (10–2500 KVA), auto transformers and isolation transformers in Odhav, Ahmedabad, Gujarat.',
       url: SITE.origin + '/',
       logo: { '@type': 'ImageObject', url: abs(LOGO.path), width: LOGO.w, height: LOGO.h },
       image: abs(OG_DEFAULT.path),
@@ -293,18 +296,17 @@ function footer() {
   <div class="container footer-grid">
     <div class="footer-brand">
       <a class="brand" href="/"><img class="brand-mark" src="/assets/img/logo-mark-1x.webp" srcset="/assets/img/logo-mark-1x.webp 1x, /assets/img/logo-mark-2x.webp 2x, /assets/img/logo-mark.webp 3x" width="59" height="44" alt=""><span class="brand-text">Neelkantha <span>Stabilizers</span></span></a>
-      <p>Servo voltage stabilizer manufacturer in Odhav, Ahmedabad. Air and oil cooled stabilizers from 5 to 500 KVA, auto and isolation transformers, installation and AMC.</p>
+      <p>Servo voltage stabilizer manufacturer in Odhav, Ahmedabad. Air and oil cooled stabilizers from 10 to 2500 KVA, auto and isolation transformers, installation and AMC.</p>
       <address>
         <a href="${SITE.maps}" rel="noopener" target="_blank">${icon('pin')}<span>${SITE.address.line1}, ${SITE.address.line2}, ${SITE.address.city}, ${SITE.address.region} ${SITE.address.postcode}</span></a>
-        <a href="tel:${SITE.phones[0].tel}">${icon('phone')}<span>${SITE.phones[0].label}</span></a>
-        <a href="tel:${SITE.phones[1].tel}">${icon('phone')}<span>${SITE.phones[1].label}</span></a>
-        <a href="mailto:${SITE.emails[0]}">${icon('mail')}<span>${mailText(SITE.emails[0])}</span></a>
+        ${SITE.phones.map((ph) => `<a href="tel:${ph.tel}">${icon('phone')}<span class="ct-line"><span>${ph.label}</span><span class="ct-role">${ph.role}</span></span></a>`).join('')}
+        ${SITE.emails.map((em, i) => `<a href="mailto:${em}">${icon('mail')}<span class="ct-line"><span>${mailText(em)}</span><span class="ct-role">${SITE.emailRoles[i]}</span></span></a>`).join('')}
         <span class="footer-hours">${icon('clock')}<span>${SITE.hours}</span></span>
       </address>
     </div>
     <div>
       <h2 class="footer-h">Products</h2>
-      <ul>${li('/servo-voltage-stabilizer/', 'All servo stabilizers')}${CATEGORIES.map((c) => li(`/servo-voltage-stabilizer/${c.slug}/`, c.name)).join('')}${li('/servo-voltage-stabilizer/single-phase-5-20-kva/', 'Single phase stabilizers')}${li('/transformers/isolation-transformer/', 'Isolation transformers')}${li('/transformers/auto-transformer/', 'Auto transformers')}</ul>
+      <ul>${li('/servo-voltage-stabilizer/', 'All servo stabilizers')}${CATEGORIES.map((c) => li(`/servo-voltage-stabilizer/${c.slug}/`, c.name)).join('')}${li('/servo-voltage-stabilizer/single-phase-10-20-kva/', 'Single phase stabilizers')}${li('/transformers/isolation-transformer/', 'Isolation transformers')}${li('/transformers/auto-transformer/', 'Auto transformers')}</ul>
       <h2 class="footer-h">Buying guides</h2>
       <ul>${GUIDES.map((g) => li(`/guides/${g.slug}/`, g.name)).join('')}</ul>
     </div>
@@ -355,9 +357,9 @@ function quoteForm({ interest = '', heading = 'Get a servo stabilizer quote', in
       <h2 id="quote-h">${heading}</h2>
       <p>${intro || 'Tell us your load, phase and location. We will suggest the right KVA and reply within 2 business hours (Mon–Sat, 9 AM – 7 PM).'}</p>
       <ul class="contact-list">
-        <li>${icon('phone')}<div><span class="label">Call</span><a href="tel:${SITE.phones[0].tel}">${SITE.phones[0].label}</a><br><a href="tel:${SITE.phones[1].tel}">${SITE.phones[1].label}</a></div></li>
+        <li>${icon('phone')}<div><span class="label">Call</span>${phoneLines()}</div></li>
         <li>${icon('whatsapp')}<div><span class="label">WhatsApp</span><a href="${waLink('Hi Neelkantha Stabilizers, I need a stabilizer quote.')}" target="_blank" rel="noopener">Chat on WhatsApp</a></div></li>
-        <li>${icon('mail')}<div><span class="label">Email</span><a href="mailto:${SITE.emails[0]}">${mailText(SITE.emails[0])}</a></div></li>
+        <li>${icon('mail')}<div><span class="label">Email</span>${emailLines()}</div></li>
         <li>${icon('clock')}<div><span class="label">Hours</span>${SITE.hours}</div></li>
       </ul>
     </div>
@@ -609,7 +611,7 @@ const transformers = PRODUCTS.filter((p) => p.group === 'transformer');
   <div class="container hero-copy">
     <p class="hero-pill"><span class="pulse" aria-hidden="true"></span>Odhav, Ahmedabad · Since ${SITE.founded}</p>
     <h1>Servo Voltage Stabilizer <span class="text-grad">Manufacturer in Ahmedabad</span></h1>
-    <p class="lead">Air-cooled and oil-cooled servo stabilizers from 5 to 500 KVA, built in Odhav, Ahmedabad for factories, CNC workshops, clinics and homes. Designed, installed and serviced by our own team.</p>
+    <p class="lead">Air-cooled and oil-cooled servo stabilizers from 10 to 2500 KVA, built in Odhav, Ahmedabad for factories, CNC workshops, clinics and homes. Designed, installed and serviced by our own team.</p>
     <div class="btn-row btn-row-center">
       <a class="btn btn-primary btn-lg" href="#quote">Get a quote <span class="btn-sub">reply within 2 business hours</span></a>
       <a class="btn btn-secondary btn-lg" href="${waLink('Hi Neelkantha Stabilizers, I need a stabilizer quote.')}" target="_blank" rel="noopener">${icon('whatsapp')}WhatsApp us</a>
@@ -664,7 +666,7 @@ const transformers = PRODUCTS.filter((p) => p.group === 'transformer');
   <div class="container">
     <div class="section-head center">
       <p class="eyebrow">Products</p>
-      <h2 id="products-h">Servo Voltage Stabilizers – Air Cooled and Oil Cooled, 5 to 500 KVA</h2>
+      <h2 id="products-h">Servo Voltage Stabilizers – Air Cooled and Oil Cooled, 10 to 2500 KVA</h2>
       <p>Choose by phase, capacity and cooling. Air-cooled models suit workshops, offices and indoor plants. Oil-cooled models suit continuous heavy duty, dusty or hot conditions and larger loads. Not sure? <a href="#quote">Send us your load details</a> and we will recommend a size.</p>
     </div>
     <div class="filter-bar center" role="group" aria-label="Filter products">
@@ -750,7 +752,7 @@ ${faqBlock(homeFaq, { heading: 'Servo Stabilizer FAQs' })}
 ${quoteForm({ heading: 'Get a Servo Stabilizer Quote for Your Factory or Home' })}`;
   addPage({
     path: '/', title: 'Servo Stabilizer Manufacturer in Ahmedabad | Neelkantha',
-    desc: 'Manufacturer of air & oil cooled servo voltage stabilizers, 5–500 KVA, in Odhav, Ahmedabad. Custom builds, installation & AMC. Call for a quote.',
+    desc: 'Manufacturer of air & oil cooled servo voltage stabilizers, 10–2500 KVA, in Odhav, Ahmedabad. Custom builds, installation & AMC. Call for a quote.',
     schema: [itemListSchema(PRODUCTS, `${SITE.name} product range`, `${SITE.origin}/#products`)],
     bodyClass: 'home', body, priority: '1.0',
   });
@@ -760,13 +762,13 @@ ${quoteForm({ heading: 'Get a Servo Stabilizer Quote for Your Factory or Home' }
 {
   const trail = [['Home', '/'], ['Servo Voltage Stabilizer', '/servo-voltage-stabilizer/']];
   const hubFaq = [FAQ.what, FAQ.airOil, FAQ.kva, FAQ.servoStatic, FAQ.delivery];
-  const body = `${pageHero({ trail, eyebrow: '5 to 500 KVA · Made in Ahmedabad', h1: 'Servo Voltage Stabilizers: Air Cooled and Oil Cooled, 5–500 KVA', lead: 'A servo voltage stabilizer keeps your output voltage steady when the grid sags or surges, protecting motors, drives, PLCs, compressors and medical equipment. We build single-phase and three-phase models, air cooled and oil cooled, at our Odhav workshop in Ahmedabad.' })}
+  const body = `${pageHero({ trail, eyebrow: '10 to 2500 KVA · Made in Ahmedabad', h1: 'Servo Voltage Stabilizers: Air Cooled and Oil Cooled, 10–2500 KVA', lead: 'A servo voltage stabilizer keeps your output voltage steady when the grid sags or surges, protecting motors, drives, PLCs, compressors and medical equipment. We build single-phase and three-phase models, air cooled and oil cooled, at our Odhav workshop in Ahmedabad.' })}
 <section class="section section-tight" aria-labelledby="types-h">
   <div class="container">
     <h2 id="types-h" class="visually-hidden">Browse by type</h2>
     <ul class="type-links">
       ${CATEGORIES.map((c) => `<li><a href="/servo-voltage-stabilizer/${c.slug}/">${icon(c.slug === 'oil-cooled' ? 'oil' : c.slug === 'air-cooled' ? 'air' : 'three')}<span><strong>${c.name}</strong>${esc(c.h1.split(', ').pop())}</span></a></li>`).join('')}
-      <li><a href="/servo-voltage-stabilizer/single-phase-5-20-kva/">${icon('single')}<span><strong>Single phase servo stabilizers</strong>5–20 KVA</span></a></li>
+      <li><a href="/servo-voltage-stabilizer/single-phase-10-20-kva/">${icon('single')}<span><strong>Single phase servo stabilizers</strong>10–20 KVA</span></a></li>
     </ul>
   </div>
 </section>
@@ -781,7 +783,7 @@ ${quoteForm({ heading: 'Get a Servo Stabilizer Quote for Your Factory or Home' }
   <div class="container">
     <div class="section-head"><h2 id="choose-h">How to choose: phase, capacity and cooling</h2></div>
     <div class="grid grid-3">
-      <div class="feature">${icon('three', 'i feature-icon')}<h3>1. Phase</h3><p>Homes, clinics and shops usually have a single-phase supply (5–20 KVA). Factories and larger buildings use three phase (10–500 KVA).</p></div>
+      <div class="feature">${icon('three', 'i feature-icon')}<h3>1. Phase</h3><p>Homes, clinics and shops usually have a single-phase supply (10–20 KVA). Factories and larger buildings use three phase (10–2500 KVA).</p></div>
       <div class="feature">${icon('tested', 'i feature-icon')}<h3>2. Capacity (KVA)</h3><p>${quickKva()}</p></div>
       <div class="feature">${icon('air', 'i feature-icon')}<h3>3. Cooling</h3><p>Air cooled for clean indoor rooms and lighter duty. Oil cooled for heavy, continuous loads and hot or dusty sites.</p></div>
     </div>
@@ -790,7 +792,7 @@ ${quoteForm({ heading: 'Get a Servo Stabilizer Quote for Your Factory or Home' }
         <caption id="cmp-cap">Air cooled vs oil cooled servo stabilizers</caption>
         <thead><tr><th scope="col">Feature</th><th scope="col">Air cooled</th><th scope="col">Oil cooled</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Our range</th><td>5–80 KVA</td><td>60–500 KVA</td></tr>
+          <tr><th scope="row">Our range</th><td>10–80 KVA</td><td>60–2500 KVA</td></tr>
           <tr><th scope="row">Best for</th><td>Workshops, offices, clinics, homes</td><td>Factories, three-shift plants, large buildings</td></tr>
           <tr><th scope="row">Site</th><td>Clean, ventilated indoor rooms (IP65 model for outdoors)</td><td>Hot sheds, dusty sites, continuous duty</td></tr>
           <tr><th scope="row">Maintenance</th><td>Cleaning and brush checks</td><td>Brush checks plus yearly oil check</td></tr>
@@ -810,8 +812,8 @@ ${faqBlock(hubFaq)}
 ${quoteForm({ interest: 'Not sure, help me choose' })}`;
   addPage({
     path: '/servo-voltage-stabilizer/', trail,
-    title: 'Servo Voltage Stabilizer 5–500 KVA | Neelkantha',
-    desc: 'Air and oil cooled servo voltage stabilizers, single and three phase, 5 to 500 KVA. Built in Odhav, Ahmedabad with installation and AMC. Compare models.',
+    title: 'Servo Voltage Stabilizer 10–2500 KVA | Neelkantha',
+    desc: 'Air and oil cooled servo voltage stabilizers, single and three phase, 10 to 2500 KVA. Built in Odhav, Ahmedabad with installation and AMC. Compare models.',
     schema: [itemListSchema(servo, 'Neelkantha servo voltage stabilizers')],
     body, priority: '0.9',
   });
@@ -1184,7 +1186,7 @@ ${quoteForm({ interest: 'Not sure, help me choose', heading: 'Get a free sizing 
     <div>
       <h2 id="fit-h">Which stabilizer fits your site</h2>
       <ul class="link-list">
-        <li><a href="/servo-voltage-stabilizer/single-phase-5-20-kva/">Single phase 5–20 KVA</a> for homes, clinics and shops</li>
+        <li><a href="/servo-voltage-stabilizer/single-phase-10-20-kva/">Single phase 10–20 KVA</a> for homes, clinics and shops</li>
         <li><a href="/servo-voltage-stabilizer/air-cooled-indoor-10-50-kva/">Indoor air cooled 10–50 KVA</a> for CNC shops and offices</li>
         <li><a href="/servo-voltage-stabilizer/oil-cooled-60-75-kva/">Oil cooled 60–75 KVA</a> for moulding and processing units</li>
         <li><a href="/servo-voltage-stabilizer/oil-cooled-100-150-kva/">Oil cooled 100–150 KVA</a> for three-shift factories</li>
@@ -1207,7 +1209,7 @@ ${quoteForm({ interest: 'Not sure, help me choose', heading: 'Get a free sizing 
 ${verifyBlock({ id: 'verify-a', heading: 'Neelkantha Stabilizers: Check Us', muted: true })}
 ${faqBlock(faq)}
 ${quoteForm({ heading: 'Get a stabilizer quote in Ahmedabad' })}`;
-  addPage({ path: '/locations/ahmedabad/', trail, title: 'Stabilizer Supplier & Service in Ahmedabad | Neelkantha', desc: 'Servo stabilizer sales, same-day installation and AMC in Ahmedabad, from our workshop in Odhav. Air and oil cooled, 5–500 KVA.', body, priority: '0.7' });
+  addPage({ path: '/locations/ahmedabad/', trail, title: 'Stabilizer Supplier & Service in Ahmedabad | Neelkantha', desc: 'Servo stabilizer sales, same-day installation and AMC in Ahmedabad, from our workshop in Odhav. Air and oil cooled, 10–2500 KVA.', body, priority: '0.7' });
 }
 
 // ABOUT
@@ -1262,7 +1264,7 @@ ${verifyBlock({ id: 'verify-ab', heading: 'Check Us Before You Buy' })}
   <div class="container">
     <h2 id="ab-gal">Our range</h2>
     <div class="grid grid-3 photo-grid">
-      <figure>${img('oil-cooled-servo-stabilizer-200-500-kva', 'Neelkantha heavy duty oil cooled servo voltage stabilizer, 200 to 500 KVA', { sizes: '(min-width: 1100px) 360px, 92vw' })}<figcaption>Oil cooled 200–500 KVA</figcaption></figure>
+      <figure>${img('oil-cooled-servo-stabilizer-200-500-kva', 'Neelkantha heavy duty oil cooled servo voltage stabilizer, 200 to 2500 KVA', { sizes: '(min-width: 1100px) 360px, 92vw' })}<figcaption>Oil cooled 200–2500 KVA</figcaption></figure>
       <figure>${img('outdoor-ip65-servo-stabilizer-10-50-kva', 'Neelkantha outdoor IP65 servo voltage stabilizer, 10 to 50 KVA, with top canopy', { sizes: '(min-width: 1100px) 360px, 92vw' })}<figcaption>Outdoor IP65, 10–50 KVA</figcaption></figure>
       <figure>${img('isolation-transformer', 'Neelkantha three phase isolation transformer core and windings', { sizes: '(min-width: 1100px) 360px, 92vw' })}<figcaption>Isolation transformer</figcaption></figure>
     </div>
@@ -1283,8 +1285,8 @@ ${quoteForm()}`;
       <h2 id="ct-h">Visit or call</h2>
       <address class="contact-block">
         <p>${icon('pin')}<span><strong>${SITE.name}</strong><br>${SITE.address.line1},<br>${SITE.address.line2},<br>${SITE.address.city}, ${SITE.address.region} ${SITE.address.postcode}</span></p>
-        <p>${icon('phone')}<span><a href="tel:${SITE.phones[0].tel}">${SITE.phones[0].label}</a><br><a href="tel:${SITE.phones[1].tel}">${SITE.phones[1].label}</a></span></p>
-        <p>${icon('mail')}<span><a href="mailto:${SITE.emails[0]}">${mailText(SITE.emails[0])}</a><br><a href="mailto:${SITE.emails[1]}">${mailText(SITE.emails[1])}</a></span></p>
+        <p>${icon('phone')}<span>${phoneLines()}</span></p>
+        <p>${icon('mail')}<span>${emailLines()}</span></p>
         <p>${icon('clock')}<span>${SITE.hours}</span></p>
       </address>
     </div>
@@ -1386,7 +1388,7 @@ const notFound = {
 <section class="section"><div class="container narrow">
   <ul class="link-list">
     <li><a href="/">Home</a></li>
-    <li><a href="/servo-voltage-stabilizer/">Servo voltage stabilizers (5–500 KVA)</a></li>
+    <li><a href="/servo-voltage-stabilizer/">Servo voltage stabilizers (10–2500 KVA)</a></li>
     <li><a href="/transformers/">Auto and isolation transformers</a></li>
     <li><a href="/services/">Installation and AMC services</a></li>
     <li><a href="/contact/">Contact us for a quote</a></li>
@@ -1424,17 +1426,17 @@ const linkLine = (p) => `- [${plain(p.title).replace(/ \| Neelkantha.*$/, '')}](
 const group = (test) => indexed.filter((p) => test(p.path)).map(linkLine).join('\n');
 writeFileSync(path.join(ROOT, 'llms.txt'), `# ${SITE.name}
 
-> ${SITE.name} (also written ${SITE.altName}) manufactures air cooled and oil cooled servo voltage stabilizers from 5 to 500 KVA, auto transformers and isolation transformers at its workshop in Odhav, Ahmedabad, Gujarat, India, and installs and services them.
+> ${SITE.name} (also written ${SITE.altName}) manufactures air cooled and oil cooled servo voltage stabilizers from 10 to 2500 KVA, auto transformers and isolation transformers at its workshop in Odhav, Ahmedabad, Gujarat, India, and installs and services them.
 
 ## Key facts
 - Founded: ${SITE.founded}, by ${SITE.founder.name}
 - Address: ${SITE.address.street}, ${SITE.address.city}, ${SITE.address.region} ${SITE.address.postcode}, India
-- Phone: ${SITE.phones.map((x) => x.label).join(', ')} (WhatsApp: ${SITE.phones[0].label})
-- Email: ${SITE.emails[0]}
+- Phone: ${SITE.phones.map((x) => `${x.role} ${x.label}`).join(', ')} (WhatsApp: ${SITE.phones[0].label})
+- Email: ${SITE.emails.map((em, i) => `${SITE.emailRoles[i]} ${em}`).join(', ')}
 - Hours: ${SITE.hours}
 - GSTIN: ${SITE.gst}
 - Units installed: ${SITE.unitsInstalled} since ${SITE.founded}
-- Range: single phase 5–20 KVA; three phase 10–500 KVA (air cooled up to 80 KVA, oil cooled 60–500 KVA); custom auto and isolation transformers
+- Range: single phase 10–20 KVA; three phase 10–2500 KVA (air cooled up to 80 KVA, oil cooled 60–2500 KVA); custom auto and isolation transformers
 - Service: same-day installation available in Ahmedabad; AMC and repair; dispatch across India
 
 ## Products
@@ -1527,6 +1529,12 @@ ${Object.entries(OLD_IMAGES).filter(([, slug]) => MANIFEST[slug]).map(([old, slu
 /images/servo-stabilizer-showcase.png  /assets/img/og-servo-voltage-stabilizer.jpg  301!
 /styles.css               /assets/css/site.css  301!
 /script.js                /assets/js/site.js  301!
+
+# Product pages renamed when the range changed (2027-01-02)
+/servo-voltage-stabilizer/single-phase-5-20-kva    /servo-voltage-stabilizer/single-phase-10-20-kva/  301!
+/servo-voltage-stabilizer/single-phase-5-20-kva/   /servo-voltage-stabilizer/single-phase-10-20-kva/  301!
+/servo-voltage-stabilizer/oil-cooled-200-500-kva   /servo-voltage-stabilizer/oil-cooled-200-2500-kva/  301!
+/servo-voltage-stabilizer/oil-cooled-200-500-kva/  /servo-voltage-stabilizer/oil-cooled-200-2500-kva/  301!
 `);
 
 // Owner checklist: what was confirmed, what still needs proof.

@@ -503,6 +503,12 @@ ul.grid { list-style: none; padding: 0; margin: 0; }
 .contact-list .label { display: block; font-size: .76rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 700; }
 .contact-list a { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 .contact-list div { min-width: 0; }
+/* Phone number or email first (same left edge as the other contact rows), then a small Sales / Office tag */
+.ct-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+.ct-line + .ct-line { margin-top: 8px; }
+.ct-line > :first-child { min-width: 0; }
+.ct-role { flex: none; padding: 2px 9px; border-radius: 999px; background: rgba(201, 168, 79, .14); color: var(--gold-ink); font-size: .72rem; font-weight: 700; line-height: 1.5; letter-spacing: .02em; }
+@media (max-width: 480px) { .ct-line a[href^="mailto:"], a[href^="mailto:"] > .ct-line > :first-child { font-size: .9rem; } }
 .quote-form { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-xl); padding: clamp(24px, 3.5vw, 44px); box-shadow: var(--shadow-lg); }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .field { margin-bottom: 18px; min-width: 0; }
@@ -563,6 +569,7 @@ ul.grid { list-style: none; padding: 0; margin: 0; }
 .footer-brand address a, .footer-hours { display: flex; gap: 10px; align-items: flex-start; color: var(--on-dark-muted); text-decoration: none; overflow-wrap: anywhere; }
 .footer-brand address .i { color: var(--gold); margin-top: .2em; }
 .footer-brand address a:hover { color: #fff; }
+.footer-brand address .ct-role { background: rgba(201, 168, 79, .16); color: var(--gold); }
 .footer-h { font-size: .78rem; text-transform: uppercase; letter-spacing: .14em; color: #fff; margin: 0 0 14px; }
 .footer-h:not(:first-child) { margin-top: 26px; }
 .site-footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
